@@ -2,7 +2,7 @@ import uuid
 import secrets
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Float, Integer, DateTime, ForeignKey, Text, JSON
+    Column, String, Boolean, Float, Integer, DateTime, ForeignKey, Text, JSON, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -51,6 +51,7 @@ class Branch(Base):
     created_at = Column(DateTime, default=utc_now)
 
     attendance_logs = relationship("AttendanceLog", back_populates="branch")
+    employees = relationship("Employee", back_populates="branch")
 
 
 class Device(Base):
@@ -97,6 +98,11 @@ class Employee(Base):
     enrollment_token_hash = Column(String(128), nullable=True)
     enrollment_token_expires_at = Column(DateTime, nullable=True)
 
+    # Assigned Branches (Optional: when set, employee may ONLY punch at these specific branch(es))
+    branch_id = Column(String(36), ForeignKey("branches.id"), nullable=True, index=True)
+    allowed_branch_ids = Column(JSON, default=list)
+    branch = relationship("Branch", back_populates="employees", foreign_keys=[branch_id])
+
     # Direct Manager Hierarchy (Self-Referential: each employee reports to a direct manager)
     manager_id = Column(String(36), ForeignKey("employees.id"), nullable=True, index=True)
     manager = relationship("Employee", remote_side=[id], foreign_keys=[manager_id])
@@ -107,12 +113,19 @@ class Employee(Base):
     sick_leave_balance = Column(Float, default=15.0, nullable=False)
     monthly_permission_hours = Column(Float, default=4.0, nullable=False)
 
+    # Payroll & Compensation
+    base_salary = Column(Float, default=0.0, nullable=False)
+    performance_rating = Column(Float, default=0.0, nullable=False)  # Ratio e.g. 0.15 = 15%
+    daily_allowance = Column(Float, default=0.0, nullable=False)
+    monthly_allowance = Column(Float, default=0.0, nullable=False)
+
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
 
     attendance_logs = relationship("AttendanceLog", back_populates="employee")
     challenges = relationship("LivenessChallenge", back_populates="employee")
     hr_requests = relationship("HRRequest", foreign_keys="HRRequest.employee_id", back_populates="employee")
+    daily_tasks = relationship("DailyTask", back_populates="employee", cascade="all, delete-orphan")
 
 
 class LivenessChallenge(Base):
@@ -233,3 +246,46 @@ class HRRequest(Base):
 
     employee = relationship("Employee", foreign_keys=[employee_id], back_populates="hr_requests")
     assigned_manager = relationship("Employee", foreign_keys=[assigned_manager_id])
+
+
+class MonthlyPerformance(Base):
+    """Per-month performance evaluation rating for each employee (YYYY-MM)."""
+    __tablename__ = "monthly_performances"
+    __table_args__ = (UniqueConstraint("employee_id", "month", name="uq_employee_month_perf"),)
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    employee_id = Column(String(36), ForeignKey("employees.id"), nullable=False, index=True)
+    month = Column(String(7), nullable=False, index=True)  # YYYY-MM
+    rating = Column(Float, default=0.0, nullable=False)    # Ratio e.g. 0.15 = 15%
+    notes = Column(Text, nullable=True)
+    updated_by = Column(String(120), nullable=True)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+
+    employee = relationship("Employee")
+
+
+class DailyTask(Base):
+    """Daily employee work tasks logged with time range and server-enforced date/timestamp."""
+    __tablename__ = "daily_tasks"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    employee_id = Column(String(36), ForeignKey("employees.id"), nullable=False, index=True)
+    task_date = Column(String(10), nullable=False, index=True)  # YYYY-MM-DD (server local company date)
+    from_time = Column(String(5), nullable=False)               # HH:MM
+    to_time = Column(String(5), nullable=False)                 # HH:MM
+    duration_minutes = Column(Integer, nullable=False, default=0)
+    title = Column(String(200), nullable=False)
+    details = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="COMPLETED")  # 'COMPLETED' | 'IN_PROGRESS' | 'POSTPONED'
+
+    # Direct Manager / Admin review
+    manager_rating = Column(Integer, nullable=True)             # 1..5 stars
+    manager_comment = Column(Text, nullable=True)
+    reviewed_by = Column(String(120), nullable=True)
+    reviewed_by_role = Column(String(20), nullable=True)        # 'MANAGER' | 'ADMIN'
+    reviewed_at = Column(DateTime, nullable=True)
+
+    created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    employee = relationship("Employee", back_populates="daily_tasks")

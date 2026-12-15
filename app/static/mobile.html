@@ -287,16 +287,20 @@
                 🚗 لديك مأمورية معتمدة اليوم (<span id="active-mission-text" class="text-white"></span>) — مسموح بالبصمة من موقع المأمورية
             </div>
 
-            <!-- 2-Tab Mode Switcher (Shown when face is enrolled) -->
+            <!-- 3-Tab Mode Switcher (Shown when face is enrolled) -->
             <div id="mobile-mode-tabs"
-                class="hidden w-full grid grid-cols-2 gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
+                class="hidden w-full grid grid-cols-3 gap-1 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
                 <button type="button" id="btn-mode-punch" onclick="switchMobileTab('punch')"
-                    class="py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition">
+                    class="py-2 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition">
                     📸 البصمة
                 </button>
+                <button type="button" id="btn-mode-tasks" onclick="switchMobileTab('tasks')"
+                    class="py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition">
+                    📝 مهامي
+                </button>
                 <button type="button" id="btn-mode-requests" onclick="switchMobileTab('requests')"
-                    class="py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
-                    <span>📅 الإجازات والأذونات</span>
+                    class="py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
+                    <span>📅 الطلبات</span>
                     <span id="mob-tab-team-badge" class="hidden bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
                 </button>
             </div>
@@ -521,6 +525,135 @@
                         </div>
                         <div id="mob-team-requests-list" class="space-y-3 text-xs">
                             <div class="text-center text-slate-500 py-4">جارٍ تحميل طلبات الفريق...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 3: DAILY TASKS VIEW (EMPLOYEE + DIRECT MANAGER) -->
+            <div id="mobile-tasks-view" class="hidden w-full space-y-4">
+                <!-- Manager Sub-Tab Switcher (Visible only for direct managers) -->
+                <div id="mob-tasks-subtabs"
+                    class="hidden grid grid-cols-2 gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
+                    <button type="button" id="btn-tasks-sub-mine" onclick="switchMobTasksSubTab('mine')"
+                        class="py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition">
+                        📝 مهامي اليومية
+                    </button>
+                    <button type="button" id="btn-tasks-sub-team" onclick="switchMobTasksSubTab('team')"
+                        class="py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition">
+                        👥 مهام فريقي
+                    </button>
+                </div>
+
+                <!-- SUB-TAB A: MY DAILY TASKS -->
+                <div id="mob-tasks-mine-view" class="space-y-4">
+                    <!-- Today Summary Cards -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">تاريخ اليوم</div>
+                            <div id="mob-task-today-date" class="text-[11px] font-black text-indigo-300 mt-0.5">--</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">مهام اليوم</div>
+                            <div id="mob-task-today-count" class="text-sm font-black text-emerald-400 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">إجمالي الوقت</div>
+                            <div id="mob-task-today-hours" class="text-sm font-black text-amber-300 mt-0.5">0 س</div>
+                        </div>
+                    </div>
+
+                    <!-- Add New Task Form -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-black text-white text-xs">➕ إضافة مهمة يومية جديدة</h4>
+                            <span class="text-[10px] text-emerald-400 font-bold">🕒 التاريخ والوقت بتوقيت السيرفر</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">عنوان المهمة *</label>
+                            <input type="text" id="mob-task-title" maxlength="200"
+                                placeholder="مثال: إعداد تقرير المبيعات الأسبوعي"
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">من الساعة *</label>
+                                <input type="time" id="mob-task-from" value="09:00"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">إلى الساعة *</label>
+                                <input type="time" id="mob-task-to" value="10:30"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">حالة المهمة</label>
+                            <select id="mob-task-status"
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none">
+                                <option value="COMPLETED">✅ مكتملة</option>
+                                <option value="IN_PROGRESS">⏳ قيد التنفيذ</option>
+                                <option value="POSTPONED">📌 مؤجلة</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">تفاصيل إضافية (اختياري)</label>
+                            <textarea id="mob-task-details" rows="2" maxlength="1500"
+                                placeholder="ما تم إنجازه أو أي ملاحظات..."
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none"></textarea>
+                        </div>
+
+                        <div id="mob-task-error" class="hidden text-xs text-rose-400 font-bold bg-rose-950/40 border border-rose-800/50 rounded-xl px-3 py-2"></div>
+                        <div id="mob-task-success" class="hidden text-xs text-emerald-300 font-bold bg-emerald-950/40 border border-emerald-800/50 rounded-xl px-3 py-2"></div>
+
+                        <button type="button" id="btn-submit-mob-task" onclick="submitDailyTask()"
+                            class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-2xl text-xs font-black text-white shadow-lg transition">
+                            💾 حفظ المهمة
+                        </button>
+                    </div>
+
+                    <!-- My Tasks History -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-black text-white text-xs">📋 سجل مهامي (آخر 14 يوم)</h4>
+                            <button type="button" onclick="loadMyTasks()"
+                                class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
+                        </div>
+                        <div id="mob-tasks-list" class="space-y-2.5 text-xs">
+                            <div class="text-center text-slate-500 py-4">جارٍ التحميل...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB B: DIRECT MANAGER TEAM TASKS -->
+                <div id="mob-tasks-team-view" class="hidden space-y-3">
+                    <div class="bg-slate-900/95 border border-indigo-800/50 rounded-3xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-black text-white text-xs">👔 مهام فريقك اليومية</h4>
+                                <p class="text-[10px] text-slate-400 mt-0.5">تابع مهام الموظفين التابعين لك وأضف تقييمك وتعليقك</p>
+                            </div>
+                            <button type="button" onclick="loadTeamTasks()"
+                                class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" id="mob-team-task-date" onchange="loadTeamTasks()"
+                                class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+                            <select id="mob-team-task-emp" onchange="loadTeamTasks()"
+                                class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+                                <option value="">كل الفريق</option>
+                            </select>
+                        </div>
+
+                        <div id="mob-team-missing-box" class="hidden bg-amber-950/40 border border-amber-700/50 rounded-2xl p-2.5 text-[11px] text-amber-200"></div>
+
+                        <div id="mob-team-tasks-list" class="space-y-3 text-xs">
+                            <div class="text-center text-slate-500 py-4">جارٍ تحميل مهام الفريق...</div>
                         </div>
                     </div>
                 </div>
@@ -964,27 +1097,357 @@
 
         function switchMobileTab(mode) {
             const punchView = document.getElementById('mobile-punch-view');
+            const tasksView = document.getElementById('mobile-tasks-view');
             const reqView = document.getElementById('mobile-requests-view');
             const btnP = document.getElementById('btn-mode-punch');
+            const btnT = document.getElementById('btn-mode-tasks');
             const btnR = document.getElementById('btn-mode-requests');
 
+            const activeCls = 'py-2 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1';
+            const inactiveCls = 'py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1';
+
+            punchView.classList.add('hidden');
+            tasksView.classList.add('hidden');
+            reqView.classList.add('hidden');
+            btnP.className = inactiveCls;
+            btnT.className = inactiveCls;
+            btnR.className = inactiveCls;
+
             if (mode === 'requests') {
-                punchView.classList.add('hidden');
                 reqView.classList.remove('hidden');
-                btnP.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
-                btnR.className = 'py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition';
+                btnR.className = activeCls;
                 stopCamera();
                 const todayStr = new Date().toISOString().slice(0, 10);
                 if (!document.getElementById('mob-req-start').value) document.getElementById('mob-req-start').value = todayStr;
                 if (!document.getElementById('mob-req-end').value) document.getElementById('mob-req-end').value = todayStr;
                 selectMobReqCategory(mobReqCategory);
                 loadMyRequests();
+            } else if (mode === 'tasks') {
+                tasksView.classList.remove('hidden');
+                btnT.className = activeCls;
+                stopCamera();
+                prefillTaskTimes();
+                loadMyTasks();
             } else {
-                reqView.classList.add('hidden');
                 punchView.classList.remove('hidden');
-                btnP.className = 'py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition';
-                btnR.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+                btnP.className = activeCls;
                 startCamera();
+            }
+        }
+
+        // ----------------- DAILY TASKS (MOBILE: EMPLOYEE + MANAGER) -----------------
+        let mobTasksTodayDate = '';
+
+        function prefillTaskTimes() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const prev = new Date(now.getTime() - 60 * 60 * 1000);
+            const ph = String(prev.getHours()).padStart(2, '0');
+            const pm = String(prev.getMinutes()).padStart(2, '0');
+            const fromEl = document.getElementById('mob-task-from');
+            const toEl = document.getElementById('mob-task-to');
+            if (fromEl && toEl && (!fromEl.dataset.touched)) {
+                if (prev.getDate() === now.getDate()) {
+                    fromEl.value = `${ph}:${pm}`;
+                    toEl.value = `${hh}:${mm}`;
+                } else {
+                    fromEl.value = '09:00';
+                    toEl.value = '10:00';
+                }
+            }
+        }
+
+        function switchMobTasksSubTab(sub) {
+            const mineV = document.getElementById('mob-tasks-mine-view');
+            const teamV = document.getElementById('mob-tasks-team-view');
+            const btnM = document.getElementById('btn-tasks-sub-mine');
+            const btnT = document.getElementById('btn-tasks-sub-team');
+            if (sub === 'team') {
+                mineV.classList.add('hidden');
+                teamV.classList.remove('hidden');
+                btnM.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+                btnT.className = 'py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition';
+                loadTeamTasks();
+            } else {
+                teamV.classList.add('hidden');
+                mineV.classList.remove('hidden');
+                btnT.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+                btnM.className = 'py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow transition';
+                loadMyTasks();
+            }
+        }
+
+        function formatStars(rating) {
+            if (!rating) return '';
+            return '⭐'.repeat(rating) + ` (${rating}/5)`;
+        }
+
+        async function loadMyTasks() {
+            if (!currentEmployee) return;
+            const listEl = document.getElementById('mob-tasks-list');
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+            if (!tok) {
+                listEl.innerHTML = '<div class="text-center text-amber-400 py-4">يرجى تفعيل الهاتف أولاً لعرض وتسجيل المهام.</div>';
+                return;
+            }
+            listEl.innerHTML = '<div class="text-center text-slate-500 py-4">جارٍ التحميل...</div>';
+            try {
+                const res = await fetch('/api/v1/tasks/my-tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ device_fingerprint: fp, device_token: tok })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    listEl.innerHTML = `<div class="text-center text-rose-400 py-4">${escapeHtml(data.detail || 'تعذر تحميل المهام')}</div>`;
+                    return;
+                }
+                mobTasksTodayDate = data.today_date || '';
+                document.getElementById('mob-task-today-date').innerText = mobTasksTodayDate || '--';
+                document.getElementById('mob-task-today-count').innerText = data.today_summary?.count ?? 0;
+                document.getElementById('mob-task-today-hours').innerText = `${data.today_summary?.total_hours ?? 0} س`;
+
+                const subTabs = document.getElementById('mob-tasks-subtabs');
+                if (data.employee?.is_manager) {
+                    subTabs.classList.remove('hidden');
+                    const teamDateEl = document.getElementById('mob-team-task-date');
+                    if (teamDateEl && !teamDateEl.value) teamDateEl.value = mobTasksTodayDate;
+                } else {
+                    subTabs.classList.add('hidden');
+                }
+
+                const tasks = data.tasks || [];
+                if (!tasks.length) {
+                    listEl.innerHTML = '<div class="text-center text-slate-500 py-4">لم تسجل أي مهام بعد. ابدأ بإضافة مهامك اليومية من النموذج أعلاه.</div>';
+                    return;
+                }
+                listEl.innerHTML = tasks.map(t => {
+                    const isToday = t.task_date === mobTasksTodayDate;
+                    const stBadge = t.status === 'COMPLETED'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">✅ مكتملة</span>'
+                        : t.status === 'IN_PROGRESS'
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800">⏳ قيد التنفيذ</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">📌 مؤجلة</span>';
+                    const reviewBox = (t.manager_rating || t.manager_comment)
+                        ? `<div class="bg-indigo-950/60 border border-indigo-800/60 rounded-xl px-2.5 py-1.5 text-[11px] space-y-0.5">
+                            ${t.manager_rating ? `<div class="text-amber-300 font-bold">${formatStars(t.manager_rating)}</div>` : ''}
+                            ${t.manager_comment ? `<div class="text-indigo-200">💬 ${escapeHtml(t.manager_comment)}</div>` : ''}
+                            ${t.reviewed_by ? `<div class="text-[10px] text-slate-400">✍️ ${escapeHtml(t.reviewed_by)}</div>` : ''}
+                           </div>`
+                        : '';
+                    return `
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-white text-xs">${escapeHtml(t.title)}</span>
+                            ${stBadge}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300 font-bold">
+                            <span>📅 ${escapeHtml(t.task_date)}</span>
+                            <span>•</span>
+                            <span>🕒 ${escapeHtml(t.from_time)} - ${escapeHtml(t.to_time)} (${t.duration_minutes} د)</span>
+                        </div>
+                        ${t.details ? `<div class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(t.details)}</div>` : ''}
+                        ${reviewBox}
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-800/70 text-[10px] text-slate-500">
+                            <span>سُجّلت: ${escapeHtml(t.created_at_local || '')}</span>
+                            ${isToday
+                                ? `<button type="button" onclick="deleteMyTask('${t.id}')" class="text-rose-400 hover:text-rose-300 font-bold">🗑️ حذف</button>`
+                                : '<span>🔒 سجل مؤرخ</span>'}
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = '<div class="text-center text-rose-400 py-4">تعذر الاتصال بالسيرفر</div>';
+            }
+        }
+
+        async function submitDailyTask() {
+            if (!currentEmployee) return;
+            const errEl = document.getElementById('mob-task-error');
+            const okEl = document.getElementById('mob-task-success');
+            errEl.classList.add('hidden');
+            okEl.classList.add('hidden');
+
+            const title = document.getElementById('mob-task-title').value.trim();
+            const from_time = document.getElementById('mob-task-from').value;
+            const to_time = document.getElementById('mob-task-to').value;
+            const status = document.getElementById('mob-task-status').value;
+            const details = document.getElementById('mob-task-details').value.trim() || null;
+
+            if (title.length < 2) {
+                errEl.innerText = 'يرجى كتابة عنوان المهمة أولاً.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (!from_time || !to_time) {
+                errEl.innerText = 'يرجى تحديد وقت البداية والنهاية للمهمة.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+            const btn = document.getElementById('btn-submit-mob-task');
+            btn.disabled = true;
+            btn.innerText = '⏳ جارٍ الحفظ...';
+            try {
+                const res = await fetch('/api/v1/tasks/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_fingerprint: fp,
+                        device_token: tok,
+                        from_time,
+                        to_time,
+                        title,
+                        details,
+                        status
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errEl.innerText = data.detail || 'تعذر حفظ المهمة';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                document.getElementById('mob-task-title').value = '';
+                document.getElementById('mob-task-details').value = '';
+                document.getElementById('mob-task-from').value = to_time;
+                okEl.innerText = '✅ ' + (data.message || 'تم تسجيل المهمة بنجاح');
+                okEl.classList.remove('hidden');
+                setTimeout(() => okEl.classList.add('hidden'), 3000);
+                loadMyTasks();
+            } catch (e) {
+                errEl.innerText = 'تعذر الاتصال بالسيرفر';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '💾 حفظ المهمة';
+            }
+        }
+
+        async function deleteMyTask(taskId) {
+            if (!currentEmployee || !confirm('هل تريد حذف هذه المهمة؟')) return;
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+            try {
+                const res = await fetch(`/api/v1/tasks/${encodeURIComponent(taskId)}/delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ device_fingerprint: fp, device_token: tok })
+                });
+                if (res.ok) loadMyTasks();
+            } catch (e) { }
+        }
+
+        async function loadTeamTasks() {
+            if (!currentEmployee) return;
+            const listEl = document.getElementById('mob-team-tasks-list');
+            const missingEl = document.getElementById('mob-team-missing-box');
+            const empSel = document.getElementById('mob-team-task-emp');
+            const dateVal = document.getElementById('mob-team-task-date').value || null;
+            const selectedEmp = empSel.value || null;
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+
+            listEl.innerHTML = '<div class="text-center text-slate-500 py-4">جارٍ التحميل...</div>';
+            try {
+                const res = await fetch('/api/v1/tasks/team-tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_fingerprint: fp,
+                        device_token: tok,
+                        task_date: dateVal,
+                        employee_code: selectedEmp
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    listEl.innerHTML = `<div class="text-center text-rose-400 py-4">${escapeHtml(data.detail || 'تعذر التحميل')}</div>`;
+                    return;
+                }
+                if (data.task_date && !document.getElementById('mob-team-task-date').value) {
+                    document.getElementById('mob-team-task-date').value = data.task_date;
+                }
+                const subs = data.subordinates || [];
+                const prevVal = empSel.value;
+                empSel.innerHTML = '<option value="">كل الفريق</option>' + subs.map(s =>
+                    `<option value="${escapeHtml(s.employee_code)}">${escapeHtml(s.full_name)}</option>`
+                ).join('');
+                empSel.value = prevVal;
+
+                const missing = data.missing_employees || [];
+                if (missing.length) {
+                    missingEl.classList.remove('hidden');
+                    missingEl.innerHTML = `<div class="font-extrabold text-amber-300 mb-1">⚠️ لم يسجلوا مهاماً في هذا اليوم (${missing.length}):</div>` +
+                        missing.map(m => `<span class="inline-block bg-amber-900/50 border border-amber-700/50 rounded-lg px-2 py-0.5 ml-1 mb-1">${escapeHtml(m.full_name)}${m.checked_in ? ' (حاضر)' : ''}</span>`).join('');
+                } else {
+                    missingEl.classList.add('hidden');
+                }
+
+                const tasks = data.tasks || [];
+                if (!tasks.length) {
+                    listEl.innerHTML = '<div class="text-center text-slate-500 py-4">لا توجد مهام مسجلة للفريق في هذا التاريخ.</div>';
+                    return;
+                }
+                listEl.innerHTML = tasks.map(t => `
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-indigo-300 text-xs">👤 ${escapeHtml(t.employee_name)}</span>
+                            <span class="text-[10px] text-slate-400 font-bold">🕒 ${escapeHtml(t.from_time)} - ${escapeHtml(t.to_time)} (${t.duration_minutes} د)</span>
+                        </div>
+                        <div class="font-extrabold text-white text-xs">${escapeHtml(t.title)}</div>
+                        ${t.details ? `<div class="text-[11px] text-slate-300">${escapeHtml(t.details)}</div>` : ''}
+                        <div class="pt-2 border-t border-slate-800 space-y-2">
+                            <div class="grid grid-cols-3 gap-1.5 items-center">
+                                <select id="mgr-rate-${t.id}" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-amber-300 font-bold outline-none">
+                                    <option value="">تقييم...</option>
+                                    ${[5,4,3,2,1].map(n => `<option value="${n}" ${t.manager_rating === n ? 'selected' : ''}>${'⭐'.repeat(n)} (${n})</option>`).join('')}
+                                </select>
+                                <input type="text" id="mgr-cmt-${t.id}" value="${escapeHtml(t.manager_comment || '')}" placeholder="أضف تعليقك..."
+                                    class="col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white outline-none">
+                            </div>
+                            <button type="button" onclick="submitManagerTaskReview('${t.id}')"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 py-1.5 rounded-xl text-[11px] font-extrabold text-white transition">
+                                💾 حفظ التقييم والتعليق
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                listEl.innerHTML = '<div class="text-center text-rose-400 py-4">تعذر الاتصال بالسيرفر</div>';
+            }
+        }
+
+        async function submitManagerTaskReview(taskId) {
+            if (!currentEmployee) return;
+            const rateVal = document.getElementById('mgr-rate-' + taskId)?.value;
+            const cmtVal = document.getElementById('mgr-cmt-' + taskId)?.value || '';
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+            try {
+                const res = await fetch(`/api/v1/tasks/team/${encodeURIComponent(taskId)}/review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_fingerprint: fp,
+                        device_token: tok,
+                        manager_rating: rateVal ? parseInt(rateVal, 10) : null,
+                        manager_comment: cmtVal
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.detail || 'تعذر حفظ التقييم');
+                    return;
+                }
+                alert('✅ تم حفظ التقييم والتعليق بنجاح');
+                loadTeamTasks();
+            } catch (e) {
+                alert('تعذر الاتصال بالسيرفر');
             }
         }
 

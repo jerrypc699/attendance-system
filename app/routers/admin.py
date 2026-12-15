@@ -13,7 +13,17 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
 from app.database import get_db
-from app.models import AdminUser, AttendanceLog, Branch, Device, Employee, FraudAlert, HRRequest
+from app.models import (
+    AdminUser,
+    AttendanceLog,
+    Branch,
+    Device,
+    Employee,
+    FraudAlert,
+    HRRequest,
+    LivenessChallenge,
+    MonthlyPerformance,
+)
 from app.reports.excel_report import build_attendance_excel_workbook
 from app.schemas import (
     BranchCreate,
@@ -25,6 +35,7 @@ from app.schemas import (
     EmployeeEnrollFace,
     EmployeeResponse,
     EmployeeUpdate,
+    MonthlyPerformanceUpsert,
 )
 from app.security.auth import generate_activation_code, get_client_ip, require_admin
 from app.security.face_ai import FaceAIEngine, SFACE_MODEL_VERSION
@@ -169,6 +180,11 @@ def create_branch(payload: BranchCreate, db: Session = Depends(get_db)):
             existing.require_qr_code = payload.require_qr_code
             if not existing.qr_secret:
                 existing.qr_secret = secrets.token_hex(32)
+            existing.monthly_permission_hours = round(float(payload.monthly_permission_hours), 2)
+            existing.base_salary = round(float(payload.base_salary), 2)
+            existing.performance_rating = round(float(payload.performance_rating), 4)
+            existing.daily_allowance = round(float(payload.daily_allowance), 2)
+            existing.monthly_allowance = round(float(payload.monthly_allowance), 2)
             existing.is_active = True
             db.commit()
             db.refresh(existing)
@@ -227,11 +243,31 @@ def update_branch(branch_id: str, payload: BranchUpdate, db: Session = Depends(g
 
 
 @router.delete("/branches/{branch_id}")
-def delete_branch(branch_id: str, db: Session = Depends(get_db)):
-    """Soft-deletes branch so historical attendance logs remain intact."""
+def delete_branch(branch_id: str, permanent: bool = False, db: Session = Depends(get_db)):
+    """Soft-deletes branch by default, or permanently removes it when permanent=true."""
     branch = db.query(Branch).filter(Branch.id == branch_id).first()
     if not branch:
         raise HTTPException(status_code=404, detail="الفرع غير موجود.")
+    if permanent:
+        # Cleanly detach references from employees & attendance logs before deleting
+        for emp in db.query(Employee).all():
+            changed = False
+            if emp.branch_id == branch_id:
+                emp.branch_id = None
+                changed = True
+            if isinstance(emp.allowed_branch_ids, list) and branch_id in emp.allowed_branch_ids:
+                new_ids = [bid for bid in emp.allowed_branch_ids if bid != branch_id]
+                emp.allowed_branch_ids = new_ids
+                emp.branch_id = new_ids[0] if new_ids else None
+                changed = True
+            if changed:
+                db.add(emp)
+        db.query(AttendanceLog).filter(AttendanceLog.branch_id == branch_id).update({"branch_id": None})
+        branch_name = branch.name
+        db.delete(branch)
+        db.commit()
+        return {"message": f"تم حذف الفرع ({branch_name}) نهائياً من النظام."}
+
     branch.is_active = False
     db.commit()
     return {"message": "تم تعطيل الفرع بنجاح مع الحفاظ على السجلات التاريخية."}
@@ -260,6 +296,33 @@ def get_branch_qr_token(branch_code: str, db: Session = Depends(get_db)):
 
 
 # ----------------- EMPLOYEES -----------------
+def _resolve_employee_branch_ids(
+    db: Session,
+    allowed_branch_ids: Optional[List[str]] = None,
+    branch_id: Optional[str] = None,
+) -> tuple[List[str], Optional[str]]:
+    """Validates and normalizes assigned branch IDs (supports multi-branch and legacy single branch_id)."""
+    raw_list: List[str] = []
+    if allowed_branch_ids is not None:
+        raw_list = [str(x).strip() for x in allowed_branch_ids if str(x or "").strip()]
+    elif branch_id is not None and str(branch_id).strip():
+        raw_list = [str(branch_id).strip()]
+
+    unique_ids = list(dict.fromkeys(raw_list))
+    if not unique_ids:
+        return [], None
+
+    active_branches = (
+        db.query(Branch.id)
+        .filter(Branch.id.in_(unique_ids), Branch.is_active == True)
+        .all()
+    )
+    valid_set = {row[0] for row in active_branches}
+    if len(valid_set) != len(unique_ids):
+        raise HTTPException(status_code=400, detail="أحد الفروع المختارة غير موجود أو غير نشط.")
+    return unique_ids, unique_ids[0]
+
+
 @router.post("/employees", status_code=status.HTTP_201_CREATED)
 def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
     code = payload.employee_code.strip().upper()
@@ -273,6 +336,10 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
             raise HTTPException(status_code=400, detail="المدير المباشر المختار غير موجود أو غير نشط.")
         manager_id_val = mgr.id
 
+    branch_ids_val, branch_id_val = _resolve_employee_branch_ids(
+        db, allowed_branch_ids=payload.allowed_branch_ids, branch_id=payload.branch_id
+    )
+
     existing = db.query(Employee).filter(Employee.employee_code == code).first()
     if existing:
         if not existing.is_active:
@@ -284,7 +351,14 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
                 existing.email = raw_email
             existing.phone = payload.phone.strip() if payload.phone else existing.phone
             existing.department = payload.department.strip() if payload.department else (existing.department or "العام")
+            existing.branch_id = branch_id_val
+            existing.allowed_branch_ids = branch_ids_val
             existing.manager_id = manager_id_val if manager_id_val != existing.id else None
+            existing.monthly_permission_hours = round(float(payload.monthly_permission_hours), 2)
+            existing.base_salary = round(float(payload.base_salary), 2)
+            existing.performance_rating = round(float(payload.performance_rating), 4)
+            existing.daily_allowance = round(float(payload.daily_allowance), 2)
+            existing.monthly_allowance = round(float(payload.monthly_allowance), 2)
             existing.is_active = True
             existing.is_face_enrolled = False
             existing.face_embedding = None
@@ -300,6 +374,8 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
                 "email": existing.email,
                 "phone": existing.phone,
                 "department": existing.department,
+                "branch_id": existing.branch_id,
+                "allowed_branch_ids": existing.allowed_branch_ids or [],
                 "manager_id": existing.manager_id,
                 "bound_device_id": existing.bound_device_id,
                 "is_face_enrolled": existing.is_face_enrolled,
@@ -325,11 +401,17 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
         email=email,
         phone=payload.phone.strip() if payload.phone else None,
         department=payload.department.strip() if payload.department else "العام",
+        branch_id=branch_id_val,
+        allowed_branch_ids=branch_ids_val,
         manager_id=manager_id_val,
         annual_leave_balance=round(float(payload.annual_leave_balance), 2),
         casual_leave_balance=round(float(payload.casual_leave_balance), 2),
         sick_leave_balance=round(float(payload.sick_leave_balance), 2),
         monthly_permission_hours=round(float(payload.monthly_permission_hours), 2),
+        base_salary=round(float(payload.base_salary), 2),
+        performance_rating=round(float(payload.performance_rating), 4),
+        daily_allowance=round(float(payload.daily_allowance), 2),
+        monthly_allowance=round(float(payload.monthly_allowance), 2),
         enrollment_token_hash=code_hash,
         enrollment_token_expires_at=expires_at,
         is_active=True,
@@ -345,11 +427,17 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
         "email": employee.email,
         "phone": employee.phone,
         "department": employee.department,
+        "branch_id": employee.branch_id,
+        "allowed_branch_ids": employee.allowed_branch_ids or [],
         "manager_id": employee.manager_id,
         "annual_leave_balance": employee.annual_leave_balance,
         "casual_leave_balance": employee.casual_leave_balance,
         "sick_leave_balance": employee.sick_leave_balance,
         "monthly_permission_hours": employee.monthly_permission_hours,
+        "base_salary": employee.base_salary,
+        "performance_rating": employee.performance_rating,
+        "daily_allowance": employee.daily_allowance,
+        "monthly_allowance": employee.monthly_allowance,
         "bound_device_id": employee.bound_device_id,
         "is_face_enrolled": employee.is_face_enrolled,
         "face_model_version": employee.face_model_version,
@@ -360,8 +448,16 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/employees")
-def list_employees(include_inactive: bool = False, db: Session = Depends(get_db)):
-    q = db.query(Employee).options(joinedload(Employee.bound_device), joinedload(Employee.manager))
+def list_employees(
+    include_inactive: bool = False,
+    month: Optional[str] = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    db: Session = Depends(get_db),
+):
+    q = db.query(Employee).options(
+        joinedload(Employee.bound_device),
+        joinedload(Employee.manager),
+        joinedload(Employee.branch),
+    )
     if not include_inactive:
         q = q.filter(Employee.is_active == True)
     emps = q.order_by(Employee.created_at.desc()).all()
@@ -369,6 +465,7 @@ def list_employees(include_inactive: bool = False, db: Session = Depends(get_db)
     cfg = get_runtime_settings(db)
     tz_offset = int(cfg.get("TIMEZONE_OFFSET_HOURS", 2))
     cur_month = (datetime.now(timezone.utc) + timedelta(hours=tz_offset)).strftime("%Y-%m")
+    perf_month = month or cur_month
     cur_year = cur_month[:4]
 
     # Aggregate approved usage per employee (leaves this year + permissions/missions this month)
@@ -400,12 +497,27 @@ def list_employees(include_inactive: bool = False, db: Session = Depends(get_db)
         if e.is_active and e.manager_id:
             sub_counts[e.manager_id] = sub_counts.get(e.manager_id, 0) + 1
 
+    branch_map = {b.id: b for b in db.query(Branch).all()}
+    monthly_perf_map = {
+        mp.employee_id: mp
+        for mp in db.query(MonthlyPerformance).filter(MonthlyPerformance.month == perf_month).all()
+    }
+
     result = []
     for e in emps:
         quota_h = round(float(e.monthly_permission_hours if e.monthly_permission_hours is not None else 4.0), 1)
         quota_m = int(round(quota_h * 60))
         u_perm_m = used_perm_mins.get(e.id, 0)
         rem_perm_m = max(0, quota_m - u_perm_m)
+        raw_b_ids = e.allowed_branch_ids if isinstance(e.allowed_branch_ids, list) and len(e.allowed_branch_ids) > 0 else ([e.branch_id] if e.branch_id else [])
+        eff_b_ids = list(dict.fromkeys([bid for bid in raw_b_ids if bid]))
+        eff_branches = [
+            {"id": branch_map[bid].id, "name": branch_map[bid].name, "code": branch_map[bid].code}
+            for bid in eff_b_ids
+            if bid in branch_map
+        ]
+        mp = monthly_perf_map.get(e.id)
+        eff_perf_rating = round(float(mp.rating), 4) if mp is not None else round(float(e.performance_rating or 0.0), 4)
         result.append(
             {
                 "id": e.id,
@@ -414,6 +526,11 @@ def list_employees(include_inactive: bool = False, db: Session = Depends(get_db)
                 "email": e.email,
                 "phone": e.phone,
                 "department": e.department,
+                "branch_id": eff_b_ids[0] if eff_b_ids else None,
+                "branch_name": "، ".join(b["name"] for b in eff_branches) if eff_branches else None,
+                "branch_code": eff_branches[0]["code"] if eff_branches else None,
+                "allowed_branch_ids": eff_b_ids,
+                "allowed_branches": eff_branches,
                 "manager_id": e.manager_id,
                 "manager_name": e.manager.full_name if e.manager else None,
                 "manager_code": e.manager.employee_code if e.manager else None,
@@ -437,6 +554,14 @@ def list_employees(include_inactive: bool = False, db: Session = Depends(get_db)
                 "remaining_permission_hours_month": round(rem_perm_m / 60.0, 2),
                 "missions_month_count": missions_month_cnt.get(e.id, 0),
                 "permission_month": cur_month,
+                "base_salary": round(float(e.base_salary or 0.0), 2),
+                "performance_rating": round(float(e.performance_rating or 0.0), 4),
+                "performance_month": perf_month,
+                "monthly_performance_rating": eff_perf_rating,
+                "monthly_performance_notes": mp.notes if mp else None,
+                "has_monthly_rating": mp is not None,
+                "daily_allowance": round(float(e.daily_allowance or 0.0), 2),
+                "monthly_allowance": round(float(e.monthly_allowance or 0.0), 2),
             }
         )
     return result
@@ -467,6 +592,14 @@ def update_employee(employee_id: str, payload: EmployeeUpdate, db: Session = Dep
         emp.phone = updates["phone"].strip() if updates["phone"] else None
     if "department" in updates:
         emp.department = updates["department"].strip() if updates["department"] else "العام"
+    if "allowed_branch_ids" in updates or "branch_id" in updates:
+        b_ids, first_b_id = _resolve_employee_branch_ids(
+            db,
+            allowed_branch_ids=updates.get("allowed_branch_ids") if "allowed_branch_ids" in updates else None,
+            branch_id=updates.get("branch_id") if "allowed_branch_ids" not in updates else None,
+        )
+        emp.allowed_branch_ids = b_ids
+        emp.branch_id = first_b_id
     if "manager_id" in updates:
         raw_mgr = (updates["manager_id"] or "").strip()
         if not raw_mgr:
@@ -486,6 +619,14 @@ def update_employee(employee_id: str, payload: EmployeeUpdate, db: Session = Dep
         emp.sick_leave_balance = round(float(updates["sick_leave_balance"]), 2)
     if "monthly_permission_hours" in updates and updates["monthly_permission_hours"] is not None:
         emp.monthly_permission_hours = round(float(updates["monthly_permission_hours"]), 2)
+    if "base_salary" in updates and updates["base_salary"] is not None:
+        emp.base_salary = round(float(updates["base_salary"]), 2)
+    if "performance_rating" in updates and updates["performance_rating"] is not None:
+        emp.performance_rating = round(float(updates["performance_rating"]), 4)
+    if "daily_allowance" in updates and updates["daily_allowance"] is not None:
+        emp.daily_allowance = round(float(updates["daily_allowance"]), 2)
+    if "monthly_allowance" in updates and updates["monthly_allowance"] is not None:
+        emp.monthly_allowance = round(float(updates["monthly_allowance"]), 2)
     db.commit()
     db.refresh(emp)
     return {
@@ -493,23 +634,129 @@ def update_employee(employee_id: str, payload: EmployeeUpdate, db: Session = Dep
         "id": emp.id,
         "employee_code": emp.employee_code,
         "full_name": emp.full_name,
+        "branch_id": emp.branch_id,
+        "allowed_branch_ids": emp.allowed_branch_ids or [],
         "manager_id": emp.manager_id,
         "annual_leave_balance": emp.annual_leave_balance,
         "casual_leave_balance": emp.casual_leave_balance,
         "sick_leave_balance": emp.sick_leave_balance,
         "monthly_permission_hours": emp.monthly_permission_hours,
+        "base_salary": emp.base_salary,
+        "performance_rating": emp.performance_rating,
+        "daily_allowance": emp.daily_allowance,
+        "monthly_allowance": emp.monthly_allowance,
     }
 
 
 @router.delete("/employees/{employee_id}")
-def delete_employee(employee_id: str, db: Session = Depends(get_db)):
-    """Soft-deletes employee to preserve legal attendance & payroll history."""
+def delete_employee(employee_id: str, permanent: bool = False, db: Session = Depends(get_db)):
+    """Soft-deletes employee by default, or permanently removes the employee and related records when permanent=true."""
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="الموظف غير موجود.")
+    if permanent:
+        # Detach subordinates & manager assignments cleanly before deleting
+        db.query(Employee).filter(Employee.manager_id == emp.id).update({"manager_id": None})
+        db.query(HRRequest).filter(HRRequest.assigned_manager_id == emp.id).update({"assigned_manager_id": None})
+        db.query(HRRequest).filter(HRRequest.employee_id == emp.id).delete()
+        db.query(MonthlyPerformance).filter(MonthlyPerformance.employee_id == emp.id).delete()
+        db.query(LivenessChallenge).filter(LivenessChallenge.employee_id == emp.id).delete()
+        db.query(AttendanceLog).filter(AttendanceLog.employee_id == emp.id).delete()
+        db.query(FraudAlert).filter(FraudAlert.employee_id == emp.id).delete()
+        db.delete(emp)
+        db.commit()
+        return {"message": f"تم حذف الموظف {emp.full_name} نهائياً من النظام."}
+
     emp.is_active = False
     db.commit()
     return {"message": "تم تعطيل حساب الموظف بنجاح مع الاحتفاظ بسجلاته."}
+
+
+@router.get("/employees/{employee_id}/performance")
+def list_employee_monthly_performance(employee_id: str, db: Session = Depends(get_db)):
+    """Returns monthly performance evaluation history for a specific employee."""
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="الموظف غير موجود.")
+    rows = (
+        db.query(MonthlyPerformance)
+        .filter(MonthlyPerformance.employee_id == employee_id)
+        .order_by(MonthlyPerformance.month.desc())
+        .all()
+    )
+    return {
+        "employee_id": emp.id,
+        "employee_code": emp.employee_code,
+        "full_name": emp.full_name,
+        "base_salary": round(float(emp.base_salary or 0.0), 2),
+        "default_rating": round(float(emp.performance_rating or 0.0), 4),
+        "records": [
+            {
+                "id": r.id,
+                "month": r.month,
+                "rating": round(float(r.rating or 0.0), 4),
+                "notes": r.notes,
+                "updated_by": r.updated_by,
+                "updated_at": _iso_utc(r.updated_at),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.put("/employees/{employee_id}/performance")
+@router.post("/employees/{employee_id}/performance")
+def upsert_employee_monthly_performance(
+    employee_id: str,
+    payload: MonthlyPerformanceUpsert,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin),
+):
+    """Creates or updates an employee's performance rating for a specific month (YYYY-MM)."""
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="الموظف غير موجود.")
+
+    clean_rating = round(float(payload.rating), 4)
+    clean_notes = payload.notes.strip() if payload.notes and payload.notes.strip() else None
+
+    rec = (
+        db.query(MonthlyPerformance)
+        .filter(MonthlyPerformance.employee_id == employee_id, MonthlyPerformance.month == payload.month)
+        .first()
+    )
+    if rec:
+        rec.rating = clean_rating
+        rec.notes = clean_notes
+        rec.updated_by = current_admin.full_name or current_admin.username
+    else:
+        rec = MonthlyPerformance(
+            employee_id=employee_id,
+            month=payload.month,
+            rating=clean_rating,
+            notes=clean_notes,
+            updated_by=current_admin.full_name or current_admin.username,
+        )
+        db.add(rec)
+
+    cfg = get_runtime_settings(db)
+    tz_offset = int(cfg.get("TIMEZONE_OFFSET_HOURS", 2))
+    cur_month = (datetime.now(timezone.utc) + timedelta(hours=tz_offset)).strftime("%Y-%m")
+    if payload.month == cur_month:
+        emp.performance_rating = clean_rating
+
+    db.commit()
+    db.refresh(rec)
+    return {
+        "message": f"تم حفظ تقييم الأداء لشهر {payload.month} بنجاح.",
+        "id": rec.id,
+        "employee_id": emp.id,
+        "month": rec.month,
+        "rating": round(float(rec.rating), 4),
+        "notes": rec.notes,
+        "updated_by": rec.updated_by,
+        "updated_at": _iso_utc(rec.updated_at),
+    }
 
 
 @router.post("/employees/{employee_code}/generate-activation-code")
@@ -662,6 +909,21 @@ def toggle_device_block(device_id: str, db: Session = Depends(get_db)):
         "message": f"تم {'حظر' if dev.is_blocked else 'فك حظر'} الجهاز بنجاح.",
         "is_blocked": dev.is_blocked,
     }
+
+
+@router.delete("/devices/{device_id}")
+def delete_device(device_id: str, db: Session = Depends(get_db)):
+    """Permanently deletes a device record after detaching any bound employee and historical log FKs."""
+    dev = db.query(Device).filter(Device.id == device_id).first()
+    if not dev:
+        raise HTTPException(status_code=404, detail="الجهاز غير موجود.")
+    db.query(Employee).filter(Employee.bound_device_id == dev.id).update({"bound_device_id": None})
+    db.query(AttendanceLog).filter(AttendanceLog.device_id == dev.id).update({"device_id": None})
+    db.query(FraudAlert).filter(FraudAlert.device_id == dev.id).update({"device_id": None})
+    model = dev.device_model
+    db.delete(dev)
+    db.commit()
+    return {"message": f"تم حذف الجهاز ({model}) نهائياً من النظام."}
 
 
 # ----------------- SETTINGS & THRESHOLDS (DB-PERSISTED) -----------------

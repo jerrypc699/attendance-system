@@ -107,11 +107,17 @@ class EmployeeCreate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     department: Optional[str] = None
+    branch_id: Optional[str] = None
+    allowed_branch_ids: Optional[List[str]] = None
     manager_id: Optional[str] = None
     annual_leave_balance: float = Field(default=21.0, ge=0.0, le=365.0)
     casual_leave_balance: float = Field(default=6.0, ge=0.0, le=60.0)
     sick_leave_balance: float = Field(default=15.0, ge=0.0, le=365.0)
     monthly_permission_hours: float = Field(default=4.0, ge=0.0, le=100.0)
+    base_salary: float = Field(default=0.0, ge=0.0)
+    performance_rating: float = Field(default=0.0, ge=0.0, le=10.0)
+    daily_allowance: float = Field(default=0.0, ge=0.0)
+    monthly_allowance: float = Field(default=0.0, ge=0.0)
 
 
 class EmployeeUpdate(BaseModel):
@@ -120,11 +126,23 @@ class EmployeeUpdate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     department: Optional[str] = None
+    branch_id: Optional[str] = None
+    allowed_branch_ids: Optional[List[str]] = None
     manager_id: Optional[str] = None
     annual_leave_balance: Optional[float] = Field(default=None, ge=0.0, le=365.0)
     casual_leave_balance: Optional[float] = Field(default=None, ge=0.0, le=60.0)
     sick_leave_balance: Optional[float] = Field(default=None, ge=0.0, le=365.0)
     monthly_permission_hours: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    base_salary: Optional[float] = Field(default=None, ge=0.0)
+    performance_rating: Optional[float] = Field(default=None, ge=0.0, le=10.0)
+    daily_allowance: Optional[float] = Field(default=None, ge=0.0)
+    monthly_allowance: Optional[float] = Field(default=None, ge=0.0)
+
+
+class MonthlyPerformanceUpsert(BaseModel):
+    month: str = Field(..., pattern=r"^\d{4}-\d{2}$")
+    rating: float = Field(..., ge=0.0, le=10.0)
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 
 class EmployeeEnrollFace(BaseModel):
@@ -154,6 +172,12 @@ class EmployeeResponse(BaseModel):
     phone: Optional[str] = None
     department: Optional[str] = None
     bound_device_id: Optional[str] = None
+    branch_id: Optional[str] = None
+    allowed_branch_ids: List[str] = []
+    base_salary: float = 0.0
+    performance_rating: float = 0.0
+    daily_allowance: float = 0.0
+    monthly_allowance: float = 0.0
     is_face_enrolled: bool = False
     face_model_version: Optional[str] = None
     is_active: bool = True
@@ -264,3 +288,43 @@ class ManagerHRRequestReview(BaseModel):
     device_token: Optional[str] = None
     decision: str = Field(..., pattern="^(APPROVED|REJECTED)$")
     manager_notes: Optional[str] = Field(default=None, max_length=500)
+
+
+# ----------------- DAILY TASKS (المهام اليومية) -----------------
+class EmployeeDailyTaskCreate(BaseModel):
+    device_fingerprint: str = Field(..., min_length=8, max_length=128)
+    device_token: Optional[str] = None
+    from_time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
+    to_time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
+    title: str = Field(..., min_length=2, max_length=200)
+    details: Optional[str] = Field(default=None, max_length=1500)
+    status: str = Field(default="COMPLETED", pattern="^(COMPLETED|IN_PROGRESS|POSTPONED)$")
+
+
+class EmployeeDailyTaskUpdate(BaseModel):
+    device_fingerprint: str = Field(..., min_length=8, max_length=128)
+    device_token: Optional[str] = None
+    from_time: Optional[str] = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    to_time: Optional[str] = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    title: Optional[str] = Field(default=None, min_length=2, max_length=200)
+    details: Optional[str] = Field(default=None, max_length=1500)
+    status: Optional[str] = Field(default=None, pattern="^(COMPLETED|IN_PROGRESS|POSTPONED)$")
+
+
+class EmployeeDailyTaskQuery(BaseModel):
+    device_fingerprint: str = Field(..., min_length=8, max_length=128)
+    device_token: Optional[str] = None
+    task_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    employee_code: Optional[str] = Field(default=None, max_length=50)
+
+
+class ManagerDailyTaskReview(BaseModel):
+    device_fingerprint: str = Field(..., min_length=8, max_length=128)
+    device_token: Optional[str] = None
+    manager_rating: Optional[int] = Field(default=None, ge=1, le=5)
+    manager_comment: Optional[str] = Field(default=None, max_length=1000)
+
+
+class AdminDailyTaskReview(BaseModel):
+    manager_rating: Optional[int] = Field(default=None, ge=1, le=5)
+    manager_comment: Optional[str] = Field(default=None, max_length=1000)

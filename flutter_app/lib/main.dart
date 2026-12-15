@@ -83,6 +83,18 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
   List<dynamic> myRequests = [];
   List<dynamic> teamRequests = [];
 
+  // Daily Tasks (المهام اليومية) State
+  int _tasksSubTab = 0; // 0 = مهامي اليومية, 1 = مهام فريقي
+  bool isLoadingTasks = false;
+  bool isLoadingTeamTasks = false;
+  String tasksTodayDate = "";
+  int tasksTodayCount = 0;
+  double tasksTodayHours = 0.0;
+  List<dynamic> myTasks = [];
+  List<dynamic> teamTasks = [];
+  List<dynamic> teamMissingEmployees = [];
+  String teamTasksDate = "";
+
   CameraController? _controller;
 
   @override
@@ -150,7 +162,10 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                 : "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك";
             isAutoChecking = false;
           });
-          if (isFaceEnrolled) _loadMyRequests();
+          if (isFaceEnrolled) {
+            _loadMyRequests();
+            _loadMyTasks();
+          }
           return;
         }
       }
@@ -485,6 +500,473 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("حسناً")),
         ],
+      ),
+    );
+  }
+
+  // ==================== DAILY TASKS (المهام اليومية) ====================
+  Future<void> _loadMyTasks() async {
+    if (!mounted) return;
+    setState(() => isLoadingTasks = true);
+    try {
+      final fp = await SecurityChecker.getDeviceFingerprint();
+      final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+          await SecurityChecker.getAnySavedDeviceToken();
+      if (tok == null || tok.isEmpty) {
+        if (mounted) setState(() => isLoadingTasks = false);
+        return;
+      }
+      final res = await http
+          .post(
+            Uri.parse('$serverUrl/api/v1/tasks/my-tasks'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'device_fingerprint': fp, 'device_token': tok}),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        final summary = data['today_summary'] ?? {};
+        final empInfo = data['employee'] ?? {};
+        setState(() {
+          tasksTodayDate = data['today_date']?.toString() ?? "";
+          if (teamTasksDate.isEmpty && tasksTodayDate.isNotEmpty) {
+            teamTasksDate = tasksTodayDate;
+          }
+          tasksTodayCount = (summary['count'] as num?)?.toInt() ?? 0;
+          tasksTodayHours = (summary['total_hours'] as num?)?.toDouble() ?? 0.0;
+          if (empInfo['is_manager'] == true) {
+            isManager = true;
+          }
+          myTasks = List<dynamic>.from(data['tasks'] ?? []);
+        });
+        if (isManager && _tasksSubTab == 1) {
+          _loadTeamTasks();
+        }
+      }
+    } catch (_) {} finally {
+      if (mounted) setState(() => isLoadingTasks = false);
+    }
+  }
+
+  Future<void> _loadTeamTasks() async {
+    if (!mounted) return;
+    setState(() => isLoadingTeamTasks = true);
+    try {
+      final fp = await SecurityChecker.getDeviceFingerprint();
+      final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+          await SecurityChecker.getAnySavedDeviceToken();
+      if (tok == null || tok.isEmpty) {
+        if (mounted) setState(() => isLoadingTeamTasks = false);
+        return;
+      }
+      final payload = <String, dynamic>{
+        'device_fingerprint': fp,
+        'device_token': tok,
+      };
+      if (teamTasksDate.isNotEmpty) {
+        payload['task_date'] = teamTasksDate;
+      }
+      final res = await http
+          .post(
+            Uri.parse('$serverUrl/api/v1/tasks/team-tasks'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        setState(() {
+          if (data['task_date'] != null) {
+            teamTasksDate = data['task_date'].toString();
+          }
+          teamTasks = List<dynamic>.from(data['tasks'] ?? []);
+          teamMissingEmployees = List<dynamic>.from(data['missing_employees'] ?? []);
+        });
+      }
+    } catch (_) {} finally {
+      if (mounted) setState(() => isLoadingTeamTasks = false);
+    }
+  }
+
+  String _fmtTimeOfDay(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _openAddTaskSheet() async {
+    final titleCtrl = TextEditingController();
+    final detailsCtrl = TextEditingController();
+    final now = TimeOfDay.now();
+    TimeOfDay fromTime = TimeOfDay(
+      hour: now.hour > 0 ? now.hour - 1 : 9,
+      minute: now.minute,
+    );
+    TimeOfDay toTime = now.hour > 0 ? now : const TimeOfDay(hour: 10, minute: 0);
+    String selectedStatus = 'COMPLETED';
+    String? errMsg;
+    bool isSaving = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 20,
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            '➕ إضافة مهمة يومية جديدة',
+                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(Icons.close, color: Colors.white60),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        '🕒 يتم تسجيل التاريخ ووقت الإضافة تلقائياً بتوقيت السيرفر',
+                        style: TextStyle(color: Colors.tealAccent, fontSize: 11),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: titleCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        maxLength: 200,
+                        decoration: InputDecoration(
+                          labelText: 'عنوان المهمة *',
+                          labelStyle: const TextStyle(color: Colors.white70),
+                          hintText: 'مثال: إعداد التقرير اليومي للمبيعات',
+                          hintStyle: const TextStyle(color: Colors.white30),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showTimePicker(context: ctx, initialTime: fromTime);
+                                if (picked != null) setModalState(() => fromTime = picked);
+                              },
+                              icon: const Icon(Icons.schedule, size: 16, color: Colors.indigoAccent),
+                              label: Text(
+                                'من: ${_fmtTimeOfDay(fromTime)}',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side: const BorderSide(color: Color(0xFF4338CA)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showTimePicker(context: ctx, initialTime: toTime);
+                                if (picked != null) setModalState(() => toTime = picked);
+                              },
+                              icon: const Icon(Icons.schedule, size: 16, color: Colors.tealAccent),
+                              label: Text(
+                                'إلى: ${_fmtTimeOfDay(toTime)}',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side: const BorderSide(color: Colors.teal),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: selectedStatus,
+                        dropdownColor: const Color(0xFF1E293B),
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: 'حالة المهمة',
+                          labelStyle: const TextStyle(color: Colors.white70),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'COMPLETED', child: Text('✅ مكتملة')),
+                          DropdownMenuItem(value: 'IN_PROGRESS', child: Text('⏳ قيد التنفيذ')),
+                          DropdownMenuItem(value: 'POSTPONED', child: Text('📌 مؤجلة')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => selectedStatus = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: detailsCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        maxLines: 3,
+                        maxLength: 1500,
+                        decoration: InputDecoration(
+                          labelText: 'تفاصيل إضافية (اختياري)',
+                          labelStyle: const TextStyle(color: Colors.white70),
+                          hintText: 'ما تم إنجازه أو أي ملاحظات...',
+                          hintStyle: const TextStyle(color: Colors.white30),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                      if (errMsg != null) ...[
+                        const SizedBox(height: 6),
+                        Text(errMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                      ],
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        onPressed: isSaving
+                            ? null
+                            : () async {
+                                final title = titleCtrl.text.trim();
+                                if (title.length < 2) {
+                                  setModalState(() => errMsg = 'يرجى كتابة عنوان المهمة أولاً.');
+                                  return;
+                                }
+                                setModalState(() {
+                                  errMsg = null;
+                                  isSaving = true;
+                                });
+                                try {
+                                  final fp = await SecurityChecker.getDeviceFingerprint();
+                                  final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+                                      await SecurityChecker.getAnySavedDeviceToken();
+                                  final res = await http
+                                      .post(
+                                        Uri.parse('$serverUrl/api/v1/tasks/create'),
+                                        headers: {'Content-Type': 'application/json'},
+                                        body: jsonEncode({
+                                          'device_fingerprint': fp,
+                                          'device_token': tok,
+                                          'from_time': _fmtTimeOfDay(fromTime),
+                                          'to_time': _fmtTimeOfDay(toTime),
+                                          'title': title,
+                                          'details': detailsCtrl.text.trim().isEmpty ? null : detailsCtrl.text.trim(),
+                                          'status': selectedStatus,
+                                        }),
+                                      )
+                                      .timeout(const Duration(seconds: 15));
+                                  final body = jsonDecode(utf8.decode(res.bodyBytes));
+                                  if (res.statusCode == 200) {
+                                    if (ctx.mounted) Navigator.pop(ctx);
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('✅ تم تسجيل المهمة بنجاح'),
+                                          backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                    }
+                                    await _loadMyTasks();
+                                  } else {
+                                    setModalState(() {
+                                      errMsg = body['detail']?.toString() ?? 'تعذر حفظ المهمة';
+                                      isSaving = false;
+                                    });
+                                  }
+                                } catch (_) {
+                                  setModalState(() {
+                                    errMsg = 'تعذر الاتصال بالسيرفر';
+                                    isSaving = false;
+                                  });
+                                }
+                              },
+                        icon: const Icon(Icons.save),
+                        label: Text(isSaving ? 'جارٍ الحفظ...' : 'حفظ المهمة'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF4338CA),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteMyTask(String taskId) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: const Color(0xFF1E293B),
+          title: const Text('حذف المهمة', style: TextStyle(color: Colors.white, fontSize: 16)),
+          content: const Text('هل تريد حذف هذه المهمة؟', style: TextStyle(color: Colors.white70)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حذف', style: TextStyle(color: Colors.redAccent)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      final fp = await SecurityChecker.getDeviceFingerprint();
+      final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+          await SecurityChecker.getAnySavedDeviceToken();
+      final res = await http
+          .post(
+            Uri.parse('$serverUrl/api/v1/tasks/$taskId/delete'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'device_fingerprint': fp, 'device_token': tok}),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200) {
+        await _loadMyTasks();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openManagerReviewTaskDialog(Map<String, dynamic> task) async {
+    int? selectedRating = (task['manager_rating'] as num?)?.toInt();
+    final commentCtrl = TextEditingController(text: task['manager_comment']?.toString() ?? '');
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            backgroundColor: const Color(0xFF1E293B),
+            title: Text(
+              '⭐ تقييم مهمة ${task['employee_name'] ?? ''}',
+              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    task['title']?.toString() ?? '',
+                    style: const TextStyle(color: Colors.indigoAccent, fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int?>(
+                    value: selectedRating,
+                    dropdownColor: const Color(0xFF0F172A),
+                    style: const TextStyle(color: Colors.amberAccent, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'التقييم (من 5)',
+                      labelStyle: const TextStyle(color: Colors.white70),
+                      filled: true,
+                      fillColor: const Color(0xFF0F172A),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: const [
+                      DropdownMenuItem<int?>(value: null, child: Text('بدون نجوم', style: TextStyle(color: Colors.white70))),
+                      DropdownMenuItem<int?>(value: 5, child: Text('⭐⭐⭐⭐⭐ ممتاز (5/5)')),
+                      DropdownMenuItem<int?>(value: 4, child: Text('⭐⭐⭐⭐ جيد جداً (4/5)')),
+                      DropdownMenuItem<int?>(value: 3, child: Text('⭐⭐⭐ جيد (3/5)')),
+                      DropdownMenuItem<int?>(value: 2, child: Text('⭐⭐ مقبول (2/5)')),
+                      DropdownMenuItem<int?>(value: 1, child: Text('⭐ يحتاج تحسين (1/5)')),
+                    ],
+                    onChanged: (v) => setDlgState(() => selectedRating = v),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: commentCtrl,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: 'تعليق المدير',
+                      labelStyle: const TextStyle(color: Colors.white70),
+                      filled: true,
+                      fillColor: const Color(0xFF0F172A),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        setDlgState(() => isSaving = true);
+                        try {
+                          final fp = await SecurityChecker.getDeviceFingerprint();
+                          final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+                              await SecurityChecker.getAnySavedDeviceToken();
+                          final res = await http
+                              .post(
+                                Uri.parse('$serverUrl/api/v1/tasks/team/${task['id']}/review'),
+                                headers: {'Content-Type': 'application/json'},
+                                body: jsonEncode({
+                                  'device_fingerprint': fp,
+                                  'device_token': tok,
+                                  'manager_rating': selectedRating,
+                                  'manager_comment': commentCtrl.text.trim(),
+                                }),
+                              )
+                              .timeout(const Duration(seconds: 15));
+                          if (res.statusCode == 200) {
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('✅ تم حفظ التقييم والتعليق'), backgroundColor: Colors.green),
+                              );
+                            }
+                            await _loadTeamTasks();
+                          } else {
+                            setDlgState(() => isSaving = false);
+                          }
+                        } catch (_) {
+                          setDlgState(() => isSaving = false);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4338CA), foregroundColor: Colors.white),
+                child: Text(isSaving ? '...' : 'حفظ'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1080,18 +1562,20 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                   ],
                 )
               : (_selectedTabIndex == 1 && isFaceEnrolled
-                  ? _buildRequestsView()
-                  : Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(20),
-                        child: _buildPunchReadyView(),
-                      ),
-                    ))),
+                  ? _buildTasksView()
+                  : (_selectedTabIndex == 2 && isFaceEnrolled
+                      ? _buildRequestsView()
+                      : Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(20),
+                            child: _buildPunchReadyView(),
+                          ),
+                        )))),
       bottomNavigationBar: showNavTabs
           ? NavigationBarTheme(
               data: NavigationBarThemeData(
                 labelTextStyle: WidgetStateProperty.all(
-                  const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
               child: NavigationBar(
@@ -1100,13 +1584,19 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                 selectedIndex: _selectedTabIndex,
                 onDestinationSelected: (idx) {
                   setState(() => _selectedTabIndex = idx);
-                  if (idx == 1) _loadMyRequests();
+                  if (idx == 1) _loadMyTasks();
+                  if (idx == 2) _loadMyRequests();
                 },
                 destinations: [
                   const NavigationDestination(
                     icon: Icon(Icons.fingerprint, color: Colors.white70),
                     selectedIcon: Icon(Icons.fingerprint, color: Colors.white),
                     label: 'البصمة',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.task_alt, color: Colors.white70),
+                    selectedIcon: Icon(Icons.task_alt, color: Colors.white),
+                    label: 'مهامي',
                   ),
                   NavigationDestination(
                     icon: Badge(
@@ -1119,7 +1609,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                       label: Text('$teamPendingCount'),
                       child: const Icon(Icons.event_note, color: Colors.white),
                     ),
-                    label: 'الإجازات والأذونات',
+                    label: 'الطلبات',
                   ),
                 ],
               ),
@@ -1150,6 +1640,379 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
   }
 
   String _fmtNum(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+  Widget _buildTasksView() {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          await _loadMyTasks();
+          if (isManager && _tasksSubTab == 1) await _loadTeamTasks();
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (isManager) ...[
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() => _tasksSubTab = 0);
+                          _loadMyTasks();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: _tasksSubTab == 0 ? const Color(0xFF4338CA) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            '📝 مهامي اليومية',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() => _tasksSubTab = 1);
+                          _loadTeamTasks();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: _tasksSubTab == 1 ? const Color(0xFF4338CA) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            '👥 مهام فريقي',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (_tasksSubTab == 0) ...[
+              // Today summary cards
+              Row(
+                children: [
+                  _buildBalanceCard('تاريخ اليوم', tasksTodayDate.isEmpty ? '--' : tasksTodayDate.substring(5), 'بتوقيت السيرفر', Colors.indigoAccent),
+                  const SizedBox(width: 8),
+                  _buildBalanceCard('مهام اليوم', '$tasksTodayCount', 'مهمة مسجلة', Colors.greenAccent),
+                  const SizedBox(width: 8),
+                  _buildBalanceCard('ساعات اليوم', _fmtNum(tasksTodayHours), 'ساعة عمل', Colors.amberAccent),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton.icon(
+                onPressed: _openAddTaskSheet,
+                icon: const Icon(Icons.add_task),
+                label: const Text('إضافة مهمة يومية جديدة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4338CA),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '📋 سجل مهامي (آخر 14 يوم)',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  IconButton(
+                    onPressed: isLoadingTasks ? null : _loadMyTasks,
+                    icon: const Icon(Icons.refresh, color: Colors.indigoAccent, size: 20),
+                  ),
+                ],
+              ),
+              if (isLoadingTasks)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (myTasks.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: const Text(
+                    'لم تسجل أي مهام بعد. اضغط على "إضافة مهمة يومية جديدة" لتسجيل أول مهمة بالوقت والتاريخ.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                )
+              else
+                ...myTasks.map((raw) {
+                  final t = Map<String, dynamic>.from(raw);
+                  final isToday = t['task_date'] == tasksTodayDate;
+                  final status = t['status']?.toString() ?? 'COMPLETED';
+                  final statusColor = status == 'COMPLETED'
+                      ? Colors.greenAccent
+                      : (status == 'IN_PROGRESS' ? Colors.amberAccent : Colors.grey);
+                  final statusLabel = t['status_ar']?.toString() ?? status;
+                  final rating = (t['manager_rating'] as num?)?.toInt();
+                  final comment = t['manager_comment']?.toString();
+                  final reviewedBy = t['reviewed_by']?.toString();
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                t['title']?.toString() ?? '',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: statusColor.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: statusColor.withOpacity(0.5)),
+                              ),
+                              child: Text(statusLabel, style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '📅 ${t['task_date']}  •  🕒 ${t['from_time']} - ${t['to_time']} (${t['duration_minutes'] ?? 0} دقيقة)',
+                          style: const TextStyle(color: Colors.indigoAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        if ((t['details']?.toString() ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(t['details'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
+                        if (rating != null || (comment != null && comment.isNotEmpty)) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF312E81).withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.indigoAccent.withOpacity(0.4)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (rating != null)
+                                  Text('${"⭐" * rating} ($rating/5)', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12)),
+                                if (comment != null && comment.isNotEmpty)
+                                  Text('💬 $comment', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                                if (reviewedBy != null && reviewedBy.isNotEmpty)
+                                  Text('✍️ $reviewedBy', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'سُجّلت: ${t['created_at_local'] ?? ''}',
+                              style: const TextStyle(color: Colors.white38, fontSize: 10),
+                            ),
+                            if (isToday)
+                              InkWell(
+                                onTap: () => _deleteMyTask(t['id'].toString()),
+                                child: const Text('🗑️ حذف', style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                              )
+                            else
+                              const Text('🔒 سجل مؤرخ', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ] else ...[
+              // TEAM TASKS (Direct Manager View)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final initDate = DateTime.tryParse(teamTasksDate) ?? DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: initDate,
+                        firstDate: DateTime(2024),
+                        lastDate: DateTime.now().add(const Duration(days: 1)),
+                      );
+                      if (picked != null) {
+                        setState(() {
+                          teamTasksDate =
+                              '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                        });
+                        _loadTeamTasks();
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_today, size: 15, color: Colors.indigoAccent),
+                    label: Text(
+                      'التاريخ: ${teamTasksDate.isEmpty ? 'اليوم' : teamTasksDate}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: isLoadingTeamTasks ? null : _loadTeamTasks,
+                    icon: const Icon(Icons.refresh, color: Colors.indigoAccent),
+                  ),
+                ],
+              ),
+              if (teamMissingEmployees.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.amber.withOpacity(0.4)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '⚠️ لم يسجلوا مهاماً في هذا اليوم (${teamMissingEmployees.length}):',
+                        style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: teamMissingEmployees.map((m) {
+                          final checkedIn = m['checked_in'] == true;
+                          return Chip(
+                            backgroundColor: const Color(0xFF1E293B),
+                            label: Text(
+                              '${m['full_name']}${checkedIn ? ' (حاضر)' : ''}',
+                              style: const TextStyle(color: Colors.white, fontSize: 11),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              if (isLoadingTeamTasks)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (teamTasks.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: const Text(
+                    'لا توجد مهام مسجلة للفريق في هذا التاريخ.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                )
+              else
+                ...teamTasks.map((raw) {
+                  final t = Map<String, dynamic>.from(raw);
+                  final rating = (t['manager_rating'] as num?)?.toInt();
+                  final comment = t['manager_comment']?.toString();
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.indigoAccent.withOpacity(0.3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('👤 ${t['employee_name'] ?? ''}',
+                                style: const TextStyle(color: Colors.indigoAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+                            Text('🕒 ${t['from_time']} - ${t['to_time']} (${t['duration_minutes'] ?? 0} د)',
+                                style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(t['title']?.toString() ?? '',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                        if ((t['details']?.toString() ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(t['details'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
+                        if (rating != null || (comment != null && comment.isNotEmpty)) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            rating != null ? '${"⭐" * rating} ${comment ?? ""}'.trim() : (comment ?? ''),
+                            style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _openManagerReviewTaskDialog(t),
+                            icon: const Icon(Icons.rate_review, size: 16),
+                            label: Text(rating != null || (comment != null && comment.isNotEmpty) ? 'تعديل التقييم' : 'تقييم / تعليق'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF4338CA),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildRequestsView() {
     return Directionality(

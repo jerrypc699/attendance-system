@@ -30,58 +30,143 @@
         }
 
         @keyframes gridDrift {
-            0% { background-position: 0 0; }
-            100% { background-position: 46px 46px; }
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 46px 46px;
+            }
         }
 
         @keyframes floatOrbA {
-            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
-            50% { transform: translate(35px, -28px) scale(1.12); opacity: 0.7; }
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0.45;
+            }
+
+            50% {
+                transform: translate(35px, -28px) scale(1.12);
+                opacity: 0.7;
+            }
         }
 
         @keyframes floatOrbB {
-            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.35; }
-            50% { transform: translate(-40px, 32px) scale(1.15); opacity: 0.62; }
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0.35;
+            }
+
+            50% {
+                transform: translate(-40px, 32px) scale(1.15);
+                opacity: 0.62;
+            }
         }
 
         @keyframes spinSlow {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         @keyframes spinReverse {
-            from { transform: rotate(360deg); }
-            to { transform: rotate(0deg); }
+            from {
+                transform: rotate(360deg);
+            }
+
+            to {
+                transform: rotate(0deg);
+            }
         }
 
         @keyframes scanSweep {
-            0%, 100% { top: 8%; opacity: 0.2; }
-            15% { opacity: 1; }
-            50% { top: 86%; opacity: 1; }
-            85% { opacity: 1; }
+
+            0%,
+            100% {
+                top: 8%;
+                opacity: 0.2;
+            }
+
+            15% {
+                opacity: 1;
+            }
+
+            50% {
+                top: 86%;
+                opacity: 1;
+            }
+
+            85% {
+                opacity: 1;
+            }
         }
 
         @keyframes pulseSonar {
-            0% { transform: scale(0.82); opacity: 0.75; }
-            100% { transform: scale(1.48); opacity: 0; }
+            0% {
+                transform: scale(0.82);
+                opacity: 0.75;
+            }
+
+            100% {
+                transform: scale(1.48);
+                opacity: 0;
+            }
         }
 
         @keyframes shimmerSweep {
-            0% { transform: translateX(130%) skewX(-20deg); }
-            100% { transform: translateX(-180%) skewX(-20deg); }
+            0% {
+                transform: translateX(130%) skewX(-20deg);
+            }
+
+            100% {
+                transform: translateX(-180%) skewX(-20deg);
+            }
         }
 
         @keyframes cardReveal {
-            from { opacity: 0; transform: translateY(18px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
-        .orb-a { animation: floatOrbA 11s ease-in-out infinite; }
-        .orb-b { animation: floatOrbB 14s ease-in-out infinite; }
-        .hud-spin { animation: spinSlow 16s linear infinite; }
-        .hud-spin-rev { animation: spinReverse 11s linear infinite; }
-        .sonar-ping { animation: pulseSonar 2.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
-        .sonar-ping-delay { animation: pulseSonar 2.8s cubic-bezier(0.2, 0.7, 0.3, 1) 1.4s infinite; }
+        .orb-a {
+            animation: floatOrbA 11s ease-in-out infinite;
+        }
+
+        .orb-b {
+            animation: floatOrbB 14s ease-in-out infinite;
+        }
+
+        .hud-spin {
+            animation: spinSlow 16s linear infinite;
+        }
+
+        .hud-spin-rev {
+            animation: spinReverse 11s linear infinite;
+        }
+
+        .sonar-ping {
+            animation: pulseSonar 2.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+        }
+
+        .sonar-ping-delay {
+            animation: pulseSonar 2.8s cubic-bezier(0.2, 0.7, 0.3, 1) 1.4s infinite;
+        }
+
         .scan-beam {
             position: absolute;
             left: 10%;
@@ -103,14 +188,22 @@
         }
 
         @keyframes holoShift {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
         }
 
         .cyber-btn {
             position: relative;
             overflow: hidden;
         }
+
         .cyber-btn::after {
             content: '';
             position: absolute;
@@ -126,14 +219,21 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
     <!-- ==================== FUTURISTIC TECH ADMIN LOGIN SCREEN ==================== -->
-    <div id="login-screen" class="fixed inset-0 z-50 bg-[#030712] overflow-y-auto overflow-x-hidden flex items-center justify-center p-4 sm:p-6">
+    <div id="login-screen"
+        class="fixed inset-0 z-50 bg-[#030712] overflow-y-auto overflow-x-hidden flex items-center justify-center p-4 sm:p-6">
         <!-- Live Interactive Neural-Network Particle Canvas -->
         <canvas id="login-neural-canvas" class="fixed inset-0 w-full h-full pointer-events-none"></canvas>
         <!-- Animated Cyber Grid & Ambient Aurora Orbs -->
         <div class="fixed inset-0 cyber-grid-bg pointer-events-none"></div>
-        <div class="fixed -top-28 -right-24 w-96 h-96 rounded-full bg-indigo-600/30 blur-[120px] orb-a pointer-events-none"></div>
-        <div class="fixed -bottom-28 -left-24 w-96 h-96 rounded-full bg-cyan-500/25 blur-[120px] orb-b pointer-events-none"></div>
-        <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[34rem] h-[34rem] rounded-full bg-purple-700/15 blur-[140px] pointer-events-none"></div>
+        <div
+            class="fixed -top-28 -right-24 w-96 h-96 rounded-full bg-indigo-600/30 blur-[120px] orb-a pointer-events-none">
+        </div>
+        <div
+            class="fixed -bottom-28 -left-24 w-96 h-96 rounded-full bg-cyan-500/25 blur-[120px] orb-b pointer-events-none">
+        </div>
+        <div
+            class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[34rem] h-[34rem] rounded-full bg-purple-700/15 blur-[140px] pointer-events-none">
+        </div>
 
         <!-- Split Futuristic Stage -->
         <div class="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto py-4">
@@ -141,11 +241,13 @@
             <!-- RIGHT HERO PANEL (AI Biometric Command Showcase) -->
             <div class="hidden lg:flex lg:col-span-7 flex-col items-start justify-center space-y-6 text-white pr-2">
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold backdrop-blur-md">
+                    <span
+                        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold backdrop-blur-md">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                         <span>AI CORE ONLINE • v2.0</span>
                     </span>
-                    <span id="login-live-clock" class="px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-cyan-500/30 text-cyan-300 font-mono text-[11px] font-bold backdrop-blur-md">
+                    <span id="login-live-clock"
+                        class="px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-cyan-500/30 text-cyan-300 font-mono text-[11px] font-bold backdrop-blur-md">
                         --:--:--
                     </span>
                 </div>
@@ -157,7 +259,8 @@
                         <div class="absolute inset-0 rounded-full border border-indigo-400/30 sonar-ping-delay"></div>
                         <!-- Outer Rotating SVG Telemetry Ring -->
                         <svg class="absolute inset-0 w-full h-full hud-spin" viewBox="0 0 180 180" fill="none">
-                            <circle cx="90" cy="90" r="84" stroke="url(#hudGrad1)" stroke-width="2" stroke-dasharray="28 10 8 10" stroke-linecap="round" />
+                            <circle cx="90" cy="90" r="84" stroke="url(#hudGrad1)" stroke-width="2"
+                                stroke-dasharray="28 10 8 10" stroke-linecap="round" />
                             <defs>
                                 <linearGradient id="hudGrad1" x1="0" y1="0" x2="180" y2="180">
                                     <stop offset="0%" stop-color="#22d3ee" />
@@ -167,16 +270,21 @@
                             </defs>
                         </svg>
                         <!-- Inner Counter-Rotating Precision Reticle -->
-                        <svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] hud-spin-rev" viewBox="0 0 160 160" fill="none">
-                            <circle cx="80" cy="80" r="72" stroke="rgba(34,211,238,0.45)" stroke-width="1.5" stroke-dasharray="4 10" />
-                            <path d="M80 4 V16 M80 144 V156 M4 80 H16 M144 80 H156" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" />
+                        <svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] hud-spin-rev"
+                            viewBox="0 0 160 160" fill="none">
+                            <circle cx="80" cy="80" r="72" stroke="rgba(34,211,238,0.45)" stroke-width="1.5"
+                                stroke-dasharray="4 10" />
+                            <path d="M80 4 V16 M80 144 V156 M4 80 H16 M144 80 H156" stroke="#22d3ee" stroke-width="2.5"
+                                stroke-linecap="round" />
                         </svg>
                         <!-- Center Glass Crest + Laser Scan Sweep -->
-                        <div class="relative w-24 h-24 rounded-3xl overflow-hidden bg-slate-900/90 border border-cyan-400/50 shadow-[0_0_30px_rgba(34,211,238,0.3)] flex items-center justify-center">
+                        <div
+                            class="relative w-24 h-24 rounded-3xl overflow-hidden bg-slate-900/90 border border-cyan-400/50 shadow-[0_0_30px_rgba(34,211,238,0.3)] flex items-center justify-center">
                             <img src="/icons/icon-192.png" alt="Logo" class="w-16 h-16 rounded-2xl object-cover">
                             <div class="scan-beam"></div>
                         </div>
-                        <span class="absolute -bottom-2 bg-slate-950/90 border border-cyan-500/50 text-cyan-300 font-mono text-[9px] font-bold px-2.5 py-0.5 rounded-full shadow">
+                        <span
+                            class="absolute -bottom-2 bg-slate-950/90 border border-cyan-500/50 text-cyan-300 font-mono text-[9px] font-bold px-2.5 py-0.5 rounded-full shadow">
                             BIOMETRIC AI LOCK
                         </span>
                     </div>
@@ -184,41 +292,55 @@
                     <div class="space-y-2">
                         <h2 class="text-3xl font-black leading-tight tracking-tight">
                             نظام الحضور الذكي
-                            <span class="block text-transparent bg-clip-text bg-gradient-to-l from-cyan-300 via-indigo-400 to-purple-400">
+                            <span
+                                class="block text-transparent bg-clip-text bg-gradient-to-l from-cyan-300 via-indigo-400 to-purple-400">
                                 بالذكاء الاصطناعي
                             </span>
                         </h2>
                         <p class="text-xs text-slate-300/90 leading-relaxed max-w-sm">
-                            منصة مؤسسية متكاملة لإدارة الحضور والانصراف، بصمة الوجه الحية، النطاق الجغرافي، الإجازات والأذونات والمأموريات باعتماد المدير المباشر.
+                            منصة مؤسسية متكاملة لإدارة الحضور والانصراف، بصمة الوجه الحية، النطاق الجغرافي، الإجازات
+                            والأذونات والمأموريات باعتماد المدير المباشر.
                         </p>
                     </div>
                 </div>
 
                 <!-- Futuristic Telemetry Capability Cards -->
                 <div class="grid grid-cols-2 gap-3 w-full max-w-lg pt-1">
-                    <div class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
-                        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-lg">🤖</div>
+                    <div
+                        class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-lg">
+                            🤖</div>
                         <div>
                             <div class="text-xs font-extrabold text-white">بصمة الوجه YuNet+SFace</div>
                             <div class="text-[10px] text-slate-400">فحص حيوية ثلاثي الإطارات ضد التزوير</div>
                         </div>
                     </div>
-                    <div class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
-                        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-lg">🛰️</div>
+                    <div
+                        class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-lg">
+                            🛰️</div>
                         <div>
                             <div class="text-xs font-extrabold text-white">Geofencing + Anti-Mock</div>
                             <div class="text-[10px] text-slate-400">حماية GPS + IP الشركة + QR متغير</div>
                         </div>
                     </div>
-                    <div class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
-                        <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-lg">🔐</div>
+                    <div
+                        class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-lg">
+                            🔐</div>
                         <div>
                             <div class="text-xs font-extrabold text-white">Hardware Binding 1:1</div>
                             <div class="text-[10px] text-slate-400">ربط مشفّر للهاتف ومنع التوقيع بالإنابة</div>
                         </div>
                     </div>
-                    <div class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-lg">📊</div>
+                    <div
+                        class="bg-slate-900/60 backdrop-blur-xl border border-indigo-500/25 rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/50 transition">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-lg">
+                            📊</div>
                         <div>
                             <div class="text-xs font-extrabold text-white">إجازات وأذونات وتقارير</div>
                             <div class="text-[10px] text-slate-400">اعتماد المدير المباشر + Excel احترافي</div>
@@ -230,20 +352,26 @@
             <!-- LEFT GLASSMORPHIC HOLOGRAPHIC LOGIN CARD -->
             <div class="lg:col-span-5 w-full max-w-md mx-auto">
                 <div class="holo-border">
-                    <div class="relative bg-[#070d1f]/90 backdrop-blur-2xl rounded-[1.65rem] p-7 sm:p-8 text-white space-y-5 overflow-hidden">
+                    <div
+                        class="relative bg-[#070d1f]/90 backdrop-blur-2xl rounded-[1.65rem] p-7 sm:p-8 text-white space-y-5 overflow-hidden">
                         <!-- Subtle Top Tech Light Bar -->
-                        <div class="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-80"></div>
+                        <div
+                            class="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-80">
+                        </div>
 
                         <div class="text-center space-y-2">
                             <!-- Compact Biometric Crest (especially crisp on mobile/tablet) -->
                             <div class="relative w-20 h-20 mx-auto flex items-center justify-center mb-1">
-                                <div class="absolute inset-0 rounded-full border border-cyan-400/40 hud-spin" style="border-style:dashed;"></div>
-                                <div class="relative w-16 h-16 rounded-2xl overflow-hidden border border-indigo-400/50 shadow-[0_0_25px_rgba(99,102,241,0.5)]">
+                                <div class="absolute inset-0 rounded-full border border-cyan-400/40 hud-spin"
+                                    style="border-style:dashed;"></div>
+                                <div
+                                    class="relative w-16 h-16 rounded-2xl overflow-hidden border border-indigo-400/50 shadow-[0_0_25px_rgba(99,102,241,0.5)]">
                                     <img src="/icons/icon-192.png" alt="Logo" class="w-full h-full object-cover">
                                     <div class="scan-beam"></div>
                                 </div>
                             </div>
-                            <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-500/40 text-[10px] font-bold text-cyan-300">
+                            <div
+                                class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-500/40 text-[10px] font-bold text-cyan-300">
                                 <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
                                 <span>بوابة التحكم الإدارية المشفّرة</span>
                             </div>
@@ -255,8 +383,10 @@
                             <div>
                                 <label class="block text-xs font-bold text-indigo-200 mb-1.5 mr-1">اسم المستخدم</label>
                                 <div class="relative">
-                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-cyan-400 text-sm pointer-events-none">👤</span>
-                                    <input id="login-user" type="text" required autocomplete="username" placeholder="admin"
+                                    <span
+                                        class="absolute right-3.5 top-1/2 -translate-y-1/2 text-cyan-400 text-sm pointer-events-none">👤</span>
+                                    <input id="login-user" type="text" required autocomplete="username"
+                                        placeholder="admin"
                                         class="w-full bg-slate-950/85 border border-slate-700/80 rounded-2xl pr-10 pl-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25 transition">
                                 </div>
                             </div>
@@ -264,11 +394,13 @@
                             <div>
                                 <label class="block text-xs font-bold text-indigo-200 mb-1.5 mr-1">كلمة المرور</label>
                                 <div class="relative">
-                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-cyan-400 text-sm pointer-events-none">🔐</span>
+                                    <span
+                                        class="absolute right-3.5 top-1/2 -translate-y-1/2 text-cyan-400 text-sm pointer-events-none">🔐</span>
                                     <input id="login-pass" type="password" required autocomplete="current-password"
                                         placeholder="••••••••"
                                         class="w-full bg-slate-950/85 border border-slate-700/80 rounded-2xl pr-10 pl-11 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25 transition">
-                                    <button type="button" onclick="toggleAdminPassVis()" id="btn-toggle-pass" title="إظهار / إخفاء كلمة المرور"
+                                    <button type="button" onclick="toggleAdminPassVis()" id="btn-toggle-pass"
+                                        title="إظهار / إخفاء كلمة المرور"
                                         class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 text-sm px-1 transition">👁️</button>
                                 </div>
                             </div>
@@ -318,8 +450,7 @@
                         <h1 class="text-base font-bold">لوحة التحكم الإدارية | نظام الحضور الذكي v2</h1>
                         <p class="text-[11px] text-slate-400">
                             بصمة الوجه AI (YuNet+SFace) • <span id="admin-welcome"
-                                class="text-indigo-300 font-bold">الأدمن</span> • IP الحالي: <span
-                                id="detected-ip-badge" class="font-mono text-emerald-400">--</span>
+                                class="text-indigo-300 font-bold">الأدمن</span>
                         </p>
                     </div>
                 </div>
@@ -350,7 +481,14 @@
                 <button onclick="switchTab('tab-requests')" id="btn-tab-requests"
                     class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
                     <span>📅 الإجازات والأذونات</span>
-                    <span id="count-req-pending" class="hidden bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
+                    <span id="count-req-pending"
+                        class="hidden bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
+                </button>
+                <button onclick="switchTab('tab-tasks')" id="btn-tab-tasks"
+                    class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                    <span>📝 المهام اليومية</span>
+                    <span id="count-tasks-missing"
+                        class="hidden bg-rose-500 text-white font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none" title="حاضرون لم يسجلوا مهام اليوم">0</span>
                 </button>
                 <button onclick="switchTab('tab-branches')" id="btn-tab-branches"
                     class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">🏢
@@ -384,7 +522,8 @@
                         <p class="text-xs text-slate-500 font-semibold mb-1">بصمات معتمدة</p>
                         <h3 id="stat-approved-count" class="text-2xl font-black text-emerald-600">--</h3>
                     </div>
-                    <div onclick="switchTab('tab-requests')" class="cursor-pointer hover:border-amber-400 transition bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+                    <div onclick="switchTab('tab-requests')"
+                        class="cursor-pointer hover:border-amber-400 transition bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
                         <p class="text-xs text-amber-700 font-semibold mb-1">طلبات بانتظار المراجعة</p>
                         <h3 id="stat-pending-req-count" class="text-2xl font-black text-amber-600">--</h3>
                     </div>
@@ -394,22 +533,22 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                        <div class="flex justify-between items-center mb-3">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                        <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-100">
                             <h4 class="font-bold text-slate-800 text-sm">🟢 آخر بصمات الحضور والانصراف المعتمدة</h4>
                             <button onclick="loadData()" class="text-xs text-indigo-600 font-bold hover:underline">تحديث
                                 ⟳</button>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right text-xs">
-                                <thead class="bg-slate-50 text-slate-400 border-b">
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full table-fixed text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
                                     <tr>
-                                        <th class="p-2.5">الموظف</th>
-                                        <th class="p-2.5">النوع</th>
-                                        <th class="p-2.5">المسافة</th>
-                                        <th class="p-2.5">تطابق AI</th>
-                                        <th class="p-2.5">التوقيت</th>
+                                        <th class="py-2.5 px-2 text-right font-bold w-[28%]">الموظف</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[14%]">النوع</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[15%]">المسافة</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[17%]">تطابق AI</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[26%]">التاريخ والتوقيت</th>
                                     </tr>
                                 </thead>
                                 <tbody id="quick-logs-body" class="divide-y divide-slate-100"></tbody>
@@ -417,20 +556,20 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-5">
-                        <div class="flex justify-between items-center mb-3">
+                    <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-5 flex flex-col">
+                        <div class="flex justify-between items-center pb-3 mb-3 border-b border-rose-100">
                             <h4 class="font-bold text-rose-800 text-sm">🚨 آخر تنبيهات الأمان والتلاعب</h4>
                             <button onclick="loadData()" class="text-xs text-indigo-600 font-bold hover:underline">تحديث
                                 ⟳</button>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right text-xs">
-                                <thead class="bg-rose-50/50 text-rose-600 border-b">
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full table-fixed text-xs border-collapse">
+                                <thead class="bg-rose-50/70 text-rose-700 border-b border-rose-100">
                                     <tr>
-                                        <th class="p-2.5">النوع</th>
-                                        <th class="p-2.5">السبب</th>
-                                        <th class="p-2.5">IP</th>
-                                        <th class="p-2.5">التوقيت</th>
+                                        <th class="py-2.5 px-2 text-right font-bold w-[28%]">النوع</th>
+                                        <th class="py-2.5 px-2 text-right font-bold w-[26%]">السبب</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[20%]">IP</th>
+                                        <th class="py-2.5 px-2 text-center font-bold w-[26%]">التاريخ والتوقيت</th>
                                     </tr>
                                 </thead>
                                 <tbody id="quick-frauds-body" class="divide-y divide-rose-50"></tbody>
@@ -443,31 +582,39 @@
             <!-- TAB 2: EMPLOYEES -->
             <section id="tab-employees" class="hidden space-y-5">
                 <div
-                    class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">إدارة الموظفين وتفعيل الهواتف</h2>
-                        <p class="text-xs text-slate-500">أضف الموظف ثم أرسل له رابط وكود التفعيل على واتساب ليسجّل وجهه
-                            ويربط موبايله لأول مرة.</p>
+                        <h2 class="text-lg font-bold text-slate-900">إدارة الموظفين والرواتب والتقييم الشهري</h2>
+                        <p class="text-xs text-slate-500">أضف الموظف، حدّد فروعه، عدّل تقييم الأداء لكل شهر، أو احذف أي
+                            موظف بسهولة.</p>
                     </div>
-                    <button onclick="openModal('modal-add-employee')"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">+
-                        إضافة موظف جديد</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="emp-search" type="text" oninput="filterEmployeesTable()"
+                            placeholder="🔍 بحث بالاسم أو الكود أو الوظيفة..."
+                            class="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white w-56">
+                        <div
+                            class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl">
+                            <span class="text-[11px] font-bold text-amber-900 whitespace-nowrap">⭐ شهر التقييم:</span>
+                            <input id="emp-perf-month" type="month" onchange="loadData()"
+                                class="text-xs font-bold text-amber-900 bg-white border border-amber-300 rounded-lg px-2 py-1">
+                        </div>
+                        <button onclick="openModal('modal-add-employee')"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow whitespace-nowrap">+
+                            إضافة موظف جديد</button>
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-right text-xs">
-                            <thead class="bg-slate-50 text-slate-500 border-b">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
                                 <tr>
-                                    <th class="p-3.5">الكود</th>
-                                    <th class="p-3.5">الاسم</th>
-                                    <th class="p-3.5">البريد</th>
-                                    <th class="p-3.5">القسم</th>
-                                    <th class="p-3.5">المدير المباشر</th>
-                                    <th class="p-3.5">أرصدة الإجازات والأذونات</th>
-                                    <th class="p-3.5">بصمة الوجه (AI)</th>
-                                    <th class="p-3.5">الجهاز</th>
-                                    <th class="p-3.5 text-center">إجراءات</th>
+                                    <th class="py-3 px-4 font-bold w-[22%]">الموظف والوظيفة</th>
+                                    <th class="py-3 px-4 font-bold w-[19%]">الراتب والتقييم الشهري</th>
+                                    <th class="py-3 px-4 font-bold w-[17%]">الفروع والمدير</th>
+                                    <th class="py-3 px-4 font-bold w-[16%]">أرصدة الإجازات والأذونات</th>
+                                    <th class="py-3 px-4 font-bold w-[12%]">البصمة والجهاز</th>
+                                    <th class="py-3 px-4 font-bold text-center w-[14%]">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="employees-table-body" class="divide-y divide-slate-100"></tbody>
@@ -482,20 +629,28 @@
                     class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">📅 إدارة الإجازات والأذونات والمأموريات</h2>
-                        <p class="text-xs text-slate-500">لا يوجد اعتماد تلقائي — كل طلب يُوجَّه للمدير المباشر للموظف للاعتماد من هاتفه، ثم يُخصم الرصيد وتُعفى دقائق التأخير وتُفعَّل بصمة المأمورية تلقائياً بعد موافقته.</p>
+                        <p class="text-xs text-slate-500">لا يوجد اعتماد تلقائي — كل طلب يُوجَّه للمدير المباشر للموظف
+                            للاعتماد من هاتفه، ثم يُخصم الرصيد وتُعفى دقائق التأخير وتُفعَّل بصمة المأمورية تلقائياً بعد
+                            موافقته.</p>
                     </div>
                     <button onclick="openModal('modal-add-request')"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow whitespace-nowrap">+ تسجيل طلب لموظف</button>
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow whitespace-nowrap">+
+                        تسجيل طلب لموظف</button>
                 </div>
 
                 <!-- DEDICATED EMPLOYEE LEAVE & PERMISSION BALANCES TABLE -->
                 <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
-                    <div class="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+                    <div
+                        class="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="font-black text-indigo-950 text-sm">📊 أرصدة الإجازات والأذونات لكل موظف</h3>
-                            <p class="text-[11px] text-indigo-700">رصيد الإجازات السنوية (أيام) ورصيد الأذونات الشهري لشهر <span id="balances-month-label" class="font-mono font-bold">--</span> (ساعات/دقائق) — يمكنك تعديل رصيد أي موظف مباشرة.</p>
+                            <p class="text-[11px] text-indigo-700">رصيد الإجازات السنوية (أيام) ورصيد الأذونات الشهري
+                                لشهر <span id="balances-month-label" class="font-mono font-bold">--</span> (ساعات/دقائق)
+                                — يمكنك تعديل رصيد أي موظف مباشرة.</p>
                         </div>
-                        <button onclick="loadData()" class="text-xs bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold">🔄 تحديث الأرصدة</button>
+                        <button onclick="loadData()"
+                            class="text-xs bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold">🔄
+                            تحديث الأرصدة</button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-right text-xs">
@@ -546,7 +701,8 @@
                         </select>
                     </div>
                     <button onclick="loadRequestsFiltered()"
-                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">🔄 تحديث</button>
+                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">🔄
+                        تحديث</button>
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -568,6 +724,135 @@
                     </div>
                 </div>
             </section>
+
+            <!-- TAB 2.6: DAILY TASKS (المهام اليومية) -->
+            <section id="tab-tasks" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">📝 المهام اليومية للموظفين</h2>
+                        <p class="text-xs text-slate-500">متابعة مهام الموظفين بالوقت والتاريخ الفعلي، رصد من لم يكتب مهامه اليوم، وإضافة التقييم والتعليقات.</p>
+                    </div>
+                    <button onclick="exportDailyTasksExcel()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+                        <span>📊</span><span>تصدير المهام إلى Excel (.xlsx)</span>
+                    </button>
+                </div>
+
+                <!-- Summary KPIs -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-bold">إجمالي المهام المعروضة</div>
+                        <div id="tasks-kpi-total" class="text-2xl font-black text-slate-900 mt-1">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-bold">إجمالي الساعات المسجلة</div>
+                        <div id="tasks-kpi-hours" class="text-2xl font-black text-indigo-600 mt-1">0 س</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-bold">موظفون سجلوا مهاماً</div>
+                        <div id="tasks-kpi-logged" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+                        <div class="text-xs text-amber-700 font-bold">حاضرون بدون مهام مسجلة</div>
+                        <div id="tasks-kpi-missing" class="text-2xl font-black text-rose-600 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- Missing Employees Alert -->
+                <div id="tasks-missing-alert" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-extrabold text-amber-900">⚠️ موظفون سجلوا حضوراً ولم يكتبوا أي مهام في هذا اليوم (<span id="tasks-missing-date"></span>):</h3>
+                    </div>
+                    <div id="tasks-missing-chips" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Filters Bar -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">من تاريخ</label>
+                        <input type="date" id="task-filter-from" onchange="loadDailyTasks()"
+                            class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">إلى تاريخ</label>
+                        <input type="date" id="task-filter-to" onchange="loadDailyTasks()"
+                            class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">الموظف</label>
+                        <select id="task-filter-emp" onchange="loadDailyTasks()"
+                            class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50 min-w-[160px]">
+                            <option value="">كل الموظفين</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">الحالة</label>
+                        <select id="task-filter-status" onchange="loadDailyTasks()"
+                            class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50">
+                            <option value="">كل الحالات</option>
+                            <option value="COMPLETED">✅ مكتملة</option>
+                            <option value="IN_PROGRESS">⏳ قيد التنفيذ</option>
+                            <option value="POSTPONED">📌 مؤجلة</option>
+                        </select>
+                    </div>
+                    <button onclick="loadDailyTasks()"
+                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl">🔄 تحديث</button>
+                </div>
+
+                <!-- Tasks Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-slate-50 text-slate-500 border-b">
+                                <tr>
+                                    <th class="p-3.5">الموظف</th>
+                                    <th class="p-3.5">التاريخ والوقت</th>
+                                    <th class="p-3.5">المهمة والتفاصيل</th>
+                                    <th class="p-3.5">الحالة</th>
+                                    <th class="p-3.5">التقييم والتعليق</th>
+                                    <th class="p-3.5">وقت التسجيل</th>
+                                    <th class="p-3.5 text-center">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tasks-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Admin Review Task Modal -->
+            <div id="modal-task-review" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h3 class="font-extrabold text-slate-900 text-sm">⭐ تقييم والتعليق على المهمة</h3>
+                        <button onclick="document.getElementById('modal-task-review').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+                    </div>
+                    <div id="review-task-summary" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700"></div>
+                    <input type="hidden" id="review-task-id">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">التقييم (من 5 نجوم)</label>
+                        <select id="review-task-rating" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+                            <option value="">بدون تقييم نجوم</option>
+                            <option value="5">⭐⭐⭐⭐⭐ ممتاز (5/5)</option>
+                            <option value="4">⭐⭐⭐⭐ جيد جداً (4/5)</option>
+                            <option value="3">⭐⭐⭐ جيد (3/5)</option>
+                            <option value="2">⭐⭐ مقبول (2/5)</option>
+                            <option value="1">⭐ يحتاج تحسين (1/5)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">تعليق المدير / الإدارة</label>
+                        <textarea id="review-task-comment" rows="3" maxlength="1000" placeholder="اكتب ملاحظاتك أو تعليقك للموظف..."
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="document.getElementById('modal-task-review').classList.add('hidden')"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">إلغاء</button>
+                        <button onclick="submitAdminTaskReview()"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">💾 حفظ التقييم</button>
+                    </div>
+                </div>
+            </div>
 
             <!-- TAB 3: BRANCHES -->
             <section id="tab-branches" class="hidden space-y-5">
@@ -646,7 +931,8 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">الموظف</label>
-                            <select id="filter-emp-code" class="text-xs p-2 rounded-xl border border-slate-300 bg-white min-w-[140px]">
+                            <select id="filter-emp-code"
+                                class="text-xs p-2 rounded-xl border border-slate-300 bg-white min-w-[140px]">
                                 <option value="">كل الموظفين</option>
                             </select>
                         </div>
@@ -748,7 +1034,8 @@
                                     class="w-full p-2.5 rounded-xl border border-slate-300">
                             </div>
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">موعد بداية الدوام الرسمي (لحساب التأخير)</label>
+                                <label class="block font-bold text-slate-700 mb-1">موعد بداية الدوام الرسمي (لحساب
+                                    التأخير)</label>
                                 <input id="set-work-start" type="time" value="09:00"
                                     class="w-full p-2.5 rounded-xl border border-slate-300">
                             </div>
@@ -758,7 +1045,8 @@
                                     class="w-full p-2.5 rounded-xl border border-slate-300">
                             </div>
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">المنطقة الزمنية للتقارير (فرق الساعات عن UTC)</label>
+                                <label class="block font-bold text-slate-700 mb-1">المنطقة الزمنية للتقارير (فرق الساعات
+                                    عن UTC)</label>
                                 <input id="set-tz-offset" type="number" min="-12" max="14" value="2"
                                     class="w-full p-2.5 rounded-xl border border-slate-300">
                             </div>
@@ -793,7 +1081,7 @@
     <!-- Modal: Add Employee -->
     <div id="modal-add-employee"
         class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 id="emp-modal-title" class="font-bold text-slate-900">إضافة موظف جديد</h3>
                 <button onclick="closeModal('modal-add-employee')"
@@ -828,10 +1116,50 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">👔 المدير المباشر (المسؤول عن اعتماد الإجازات والأذونات والمأموريات)</label>
-                    <select id="e-manager-id" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-bold text-slate-700">🏢 الفروع المسموح بالبصمة فيها <span
+                                class="text-[10px] font-normal text-slate-400">(يمكن اختيار أكثر من فرع)</span></label>
+                        <button type="button" onclick="clearBranchSelection()"
+                            class="text-[10px] font-bold text-indigo-600 hover:underline">أي فرع نشط</button>
+                    </div>
+                    <div id="e-branches-list"
+                        class="max-h-36 overflow-y-auto rounded-xl border border-slate-300 bg-slate-50/60 p-2 space-y-1.5">
+                    </div>
+                    <div id="e-branches-hint" class="text-[10px] text-slate-500 mt-1">بدون تحديد: يُسمح للموظف بالبصمة
+                        من أي فرع نشط.</div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">👔 المدير المباشر (المسؤول عن اعتماد الإجازات
+                        والأذونات والمأموريات)</label>
+                    <select id="e-manager-id"
+                        class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
                         <option value="">— بدون مدير مباشر (الإدارة العليا مباشرة) —</option>
                     </select>
+                </div>
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                    <div class="font-bold text-emerald-900 text-[11px]">💰 الراتب وتقييم الأداء والبدلات</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">الراتب (ج.م)</label>
+                            <input id="e-base-salary" type="number" step="0.01" min="0" value="0"
+                                class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">تقييم الأداء (%)</label>
+                            <input id="e-perf-rating" type="number" step="0.5" min="0" max="100" value="0"
+                                class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">بدل يومي (ج.م)</label>
+                            <input id="e-daily-allowance" type="number" step="0.01" min="0" value="0"
+                                class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-700 mb-0.5">بدل شهري (ج.م)</label>
+                            <input id="e-monthly-allowance" type="number" step="0.01" min="0" value="0"
+                                class="w-full p-2 rounded-xl border border-emerald-300 bg-white text-center font-bold text-emerald-900">
+                        </div>
+                    </div>
                 </div>
                 <div id="emp-balances-group" class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2">
                     <div class="font-bold text-indigo-900 text-[11px]">📊 أرصدة الإجازات السنوية والأذونات الشهرية</div>
@@ -858,7 +1186,9 @@
                         </div>
                     </div>
                 </div>
-                <div id="emp-form-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-center"></div>
+                <div id="emp-form-error"
+                    class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-center">
+                </div>
                 <div class="pt-2 flex gap-2">
                     <button id="emp-modal-submit" type="submit"
                         class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl">حفظ
@@ -867,6 +1197,52 @@
                         class="bg-slate-100 text-slate-700 font-bold px-4 rounded-xl">إلغاء</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal: Monthly Performance Rating -->
+    <div id="modal-monthly-perf"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <h3 class="font-bold text-slate-900">⭐ تقييم الأداء الشهري</h3>
+                    <p id="mp-emp-label" class="text-[11px] text-slate-500 font-bold mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('modal-monthly-perf')"
+                    class="text-slate-400 text-xl font-bold">&times;</button>
+            </div>
+            <form onsubmit="submitMonthlyPerformance(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">الشهر</label>
+                        <input id="mp-month" type="month" required
+                            class="w-full p-2.5 rounded-xl border border-slate-300 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">نسبة التقييم (%)</label>
+                        <input id="mp-rating" type="number" step="0.5" min="0" max="100" required
+                            placeholder="مثال: 15 أو 20"
+                            class="w-full p-2.5 rounded-xl border border-amber-300 bg-amber-50/50 text-center font-black text-amber-900">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ملاحظات التقييم (اختياري)</label>
+                    <input id="mp-notes" type="text" placeholder="مثال: التزام ممتاز وإنجاز المهام"
+                        class="w-full p-2.5 rounded-xl border border-slate-300">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit"
+                        class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl shadow">💾
+                        حفظ تقييم الشهر</button>
+                    <button type="button" onclick="closeModal('modal-monthly-perf')"
+                        class="bg-slate-100 text-slate-700 font-bold px-4 rounded-xl">إغلاق</button>
+                </div>
+            </form>
+            <div class="border-t pt-3 space-y-2">
+                <div class="text-[11px] font-bold text-slate-700">📅 سجل التقييمات الشهرية السابقة</div>
+                <div id="mp-history-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+            </div>
         </div>
     </div>
 
@@ -900,8 +1276,10 @@
         <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-3.5">
             <div class="flex justify-between items-center border-b pb-2.5 sticky top-0 bg-white z-10">
                 <div>
-                    <h3 id="branch-modal-title" class="font-black text-slate-900 text-base">🏢 إضافة فرع / مقر عمل جديد</h3>
-                    <p class="text-[11px] text-slate-500">الصق رابط Google Maps أو اضغط على موقع الشركة في الخريطة مباشرة</p>
+                    <h3 id="branch-modal-title" class="font-black text-slate-900 text-base">🏢 إضافة فرع / مقر عمل جديد
+                    </h3>
+                    <p class="text-[11px] text-slate-500">الصق رابط Google Maps أو اضغط على موقع الشركة في الخريطة
+                        مباشرة</p>
                 </div>
                 <button onclick="closeModal('modal-add-branch')"
                     class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none px-1">&times;</button>
@@ -925,7 +1303,8 @@
                 <div class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3 space-y-2.5">
                     <!-- 1. Paste Google Maps Link -->
                     <div>
-                        <label class="block font-bold text-indigo-900 mb-1">🔗 الطريقة الأسهل: الصق رابط Google Maps هنا</label>
+                        <label class="block font-bold text-indigo-900 mb-1">🔗 الطريقة الأسهل: الصق رابط Google Maps
+                            هنا</label>
                         <div class="flex gap-1.5">
                             <input id="b-maps-url" type="text"
                                 placeholder="الصق رابط من خرائط جوجل (أو رابط مشاركة maps.app.goo.gl)"
@@ -940,23 +1319,31 @@
 
                     <!-- 2. Search place name OR Current Location -->
                     <div class="flex gap-1.5">
-                        <input id="b-place-search" type="text" placeholder="🔍 أو ابحث باسم المنطقة/الشارع (مثال: حدائق العاصمة)"
+                        <input id="b-place-search" type="text"
+                            placeholder="🔍 أو ابحث باسم المنطقة/الشارع (مثال: حدائق العاصمة)"
                             onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaceOnMap();}"
                             class="flex-1 p-2 rounded-xl border border-slate-300 bg-white text-[11px]">
                         <button type="button" onclick="searchPlaceOnMap()"
                             class="bg-slate-800 hover:bg-slate-900 text-white px-3 rounded-xl font-bold whitespace-nowrap">بحث</button>
                         <button type="button" onclick="getCurrentLocationForBranch()" title="التقاط موقعي الحالي"
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 rounded-xl font-bold whitespace-nowrap">📍 موقعي</button>
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 rounded-xl font-bold whitespace-nowrap">📍
+                            موقعي</button>
                     </div>
-                    <div id="map-search-results" class="hidden bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-32 overflow-y-auto text-[11px]"></div>
+                    <div id="map-search-results"
+                        class="hidden bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-32 overflow-y-auto text-[11px]">
+                    </div>
 
                     <!-- 3. Interactive Map -->
                     <div class="relative">
-                        <div id="branch-picker-map" class="w-full h-56 rounded-2xl border-2 border-indigo-300 overflow-hidden z-0"></div>
+                        <div id="branch-picker-map"
+                            class="w-full h-56 rounded-2xl border-2 border-indigo-300 overflow-hidden z-0"></div>
                         <div class="mt-1.5 flex items-center justify-between text-[11px]">
-                            <span id="picked-coords-label" class="font-mono font-bold text-indigo-800">اضغط على الخريطة لتحديد المبنى</span>
-                            <button type="button" onclick="document.getElementById('manual-coords-box').classList.toggle('hidden')"
-                                class="text-slate-500 hover:text-indigo-700 underline text-[10px]">تعديل الإحداثيات يدوياً</button>
+                            <span id="picked-coords-label" class="font-mono font-bold text-indigo-800">اضغط على الخريطة
+                                لتحديد المبنى</span>
+                            <button type="button"
+                                onclick="document.getElementById('manual-coords-box').classList.toggle('hidden')"
+                                class="text-slate-500 hover:text-indigo-700 underline text-[10px]">تعديل الإحداثيات
+                                يدوياً</button>
                         </div>
                     </div>
 
@@ -978,7 +1365,8 @@
                 <!-- Radius slider + live preview on map -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">نطاق السماح حول المبنى: <span id="b-radius-val" class="text-indigo-700 font-black">100</span> متر</label>
+                        <label class="block font-bold text-slate-700 mb-1">نطاق السماح حول المبنى: <span
+                                id="b-radius-val" class="text-indigo-700 font-black">100</span> متر</label>
                         <input id="b-radius" type="range" min="30" max="500" step="10" value="100"
                             oninput="document.getElementById('b-radius-val').innerText=this.value; updateMapCircleRadius();"
                             class="w-full accent-indigo-600">
@@ -989,16 +1377,19 @@
                             <input id="b-ips" type="text" placeholder="197.50.10.25"
                                 class="flex-1 p-2 rounded-xl border border-slate-300 font-mono text-[11px]">
                             <button type="button" onclick="fillCurrentOfficeIp()"
-                                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 rounded-xl font-bold whitespace-nowrap text-[11px]">🌐 IP الحالي</button>
+                                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 rounded-xl font-bold whitespace-nowrap text-[11px]">🌐
+                                IP الحالي</button>
                         </div>
                     </div>
                 </div>
 
                 <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
-                    <summary class="cursor-pointer font-bold text-slate-600 text-[11px]">⚙️ خيارات حماية إضافية (Wi-Fi BSSID / QR المدخل)</summary>
+                    <summary class="cursor-pointer font-bold text-slate-600 text-[11px]">⚙️ خيارات حماية إضافية (Wi-Fi
+                        BSSID / QR المدخل)</summary>
                     <div class="mt-2.5 space-y-2">
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Wi-Fi BSSID (اختياري — لتطبيق Android)</label>
+                            <label class="block font-bold text-slate-700 mb-1">Wi-Fi BSSID (اختياري — لتطبيق
+                                Android)</label>
                             <input id="b-wifi" type="text" placeholder="00:14:22:01:23:45"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono text-[11px]">
                         </div>
@@ -1010,11 +1401,14 @@
                 </details>
 
                 <!-- Inline visible error alert inside modal -->
-                <div id="branch-form-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 font-bold text-center"></div>
+                <div id="branch-form-error"
+                    class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 font-bold text-center">
+                </div>
 
                 <div class="pt-1 flex gap-2">
                     <button id="branch-modal-submit" type="submit"
-                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl shadow">💾 حفظ الفرع</button>
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl shadow">💾
+                        حفظ الفرع</button>
                     <button type="button" onclick="closeModal('modal-add-branch')"
                         class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 rounded-xl">إلغاء</button>
                 </div>
@@ -1034,12 +1428,14 @@
             <form onsubmit="submitAdminRequest(event)" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الموظف</label>
-                    <select id="req-emp-code" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></select>
+                    <select id="req-emp-code" required
+                        class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">التصنيف</label>
-                        <select id="req-category" onchange="syncAdminReqCategoryUI()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                        <select id="req-category" onchange="syncAdminReqCategoryUI()"
+                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold">
                             <option value="LEAVE">🏖️ إجازة</option>
                             <option value="PERMISSION">⏰ إذن</option>
                             <option value="MISSION">🚗 مأمورية</option>
@@ -1047,13 +1443,15 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">نوع الطلب</label>
-                        <select id="req-subtype" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></select>
+                        <select id="req-subtype"
+                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label id="req-start-label" class="block font-bold text-slate-700 mb-1">من تاريخ</label>
-                        <input id="req-start-date" type="date" required class="w-full p-2.5 rounded-xl border border-slate-300">
+                        <input id="req-start-date" type="date" required
+                            class="w-full p-2.5 rounded-xl border border-slate-300">
                     </div>
                     <div id="req-end-date-wrap">
                         <label class="block font-bold text-slate-700 mb-1">إلى تاريخ</label>
@@ -1063,11 +1461,13 @@
                 <div id="req-times-wrap" class="hidden grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">من الساعة</label>
-                        <input id="req-from-time" type="time" value="09:00" class="w-full p-2.5 rounded-xl border border-slate-300">
+                        <input id="req-from-time" type="time" value="09:00"
+                            class="w-full p-2.5 rounded-xl border border-slate-300">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">إلى الساعة</label>
-                        <input id="req-to-time" type="time" value="10:30" class="w-full p-2.5 rounded-xl border border-slate-300">
+                        <input id="req-to-time" type="time" value="10:30"
+                            class="w-full p-2.5 rounded-xl border border-slate-300">
                     </div>
                 </div>
                 <div id="req-location-wrap" class="hidden">
@@ -1085,14 +1485,21 @@
                     <input id="req-admin-notes" type="text" placeholder="ملاحظة تظهر في التقرير وللموظف"
                         class="w-full p-2.5 rounded-xl border border-slate-300">
                 </div>
-                <label class="flex items-center gap-2 font-bold text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl cursor-pointer">
+                <label
+                    class="flex items-center gap-2 font-bold text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl cursor-pointer">
                     <input id="req-auto-approve" type="checkbox" class="w-4 h-4 accent-amber-600">
-                    <span>اعتماد إداري استثنائي فوري (بدون انتظار المدير المباشر — افتراضياً يُرسل للمدير المباشر)</span>
+                    <span>اعتماد إداري استثنائي فوري (بدون انتظار المدير المباشر — افتراضياً يُرسل للمدير
+                        المباشر)</span>
                 </label>
-                <div id="req-form-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-center"></div>
+                <div id="req-form-error"
+                    class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-center">
+                </div>
                 <div class="pt-1 flex gap-2">
-                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl">💾 حفظ الطلب</button>
-                    <button type="button" onclick="closeModal('modal-add-request')" class="bg-slate-100 text-slate-700 font-bold px-4 rounded-xl">إلغاء</button>
+                    <button type="submit"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl">💾 حفظ
+                        الطلب</button>
+                    <button type="button" onclick="closeModal('modal-add-request')"
+                        class="bg-slate-100 text-slate-700 font-bold px-4 rounded-xl">إلغاء</button>
                 </div>
             </form>
         </div>
@@ -1104,10 +1511,14 @@
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 id="review-modal-title" class="font-black text-slate-900 text-sm">مراجعة الطلب</h3>
-                <button onclick="closeModal('modal-review-request')" class="text-slate-400 text-xl font-bold">&times;</button>
+                <button onclick="closeModal('modal-review-request')"
+                    class="text-slate-400 text-xl font-bold">&times;</button>
             </div>
-            <p id="review-modal-summary" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 p-3 rounded-xl font-semibold"></p>
-            <div id="review-mgr-warning" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-300 p-2.5 rounded-xl font-bold"></div>
+            <p id="review-modal-summary"
+                class="text-xs text-slate-600 bg-slate-50 border border-slate-200 p-3 rounded-xl font-semibold"></p>
+            <div id="review-mgr-warning"
+                class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-300 p-2.5 rounded-xl font-bold">
+            </div>
             <div class="text-xs">
                 <label class="block font-bold text-slate-700 mb-1">ملاحظات الإدارة (اختياري — تظهر للموظف)</label>
                 <textarea id="review-admin-notes" rows="2" placeholder="مثال: بالتوفيق / يرجى تسليم المهام قبل الإجازة"
@@ -1162,7 +1573,8 @@
     </div>
 
     <!-- Top-Level Toast Notification (ALWAYS above modals!) -->
-    <div id="toast" class="hidden fixed bottom-6 left-6 z-[9999] px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold"></div>
+    <div id="toast" class="hidden fixed bottom-6 left-6 z-[9999] px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold">
+    </div>
 
     <script>
         let adminToken = localStorage.getItem('admin_jwt') || sessionStorage.getItem('admin_jwt') || '';
@@ -1213,6 +1625,25 @@
             return isNaN(d.getTime()) ? String(ts) : d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
 
+        function formatLocalDateTimeStack(ts) {
+            if (!ts) return '<span class="text-slate-400">--</span>';
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return `<span class="text-[11px] text-slate-500">${escapeHtml(String(ts))}</span>`;
+            const dateStr = d.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            const timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            return `<div class="whitespace-nowrap text-[11px] font-semibold text-slate-700 leading-snug">${dateStr}</div><div class="whitespace-nowrap text-[10px] text-slate-400 leading-snug">${timeStr}</div>`;
+        }
+
+        function formatFraudReason(details) {
+            if (!details) return '--';
+            if (typeof details === 'string') return details;
+            if (details.message) return details.message;
+            if (details.reason) return details.reason;
+            if (details.attempted_code) return `كود: ${details.attempted_code}`;
+            if (details.error) return details.error;
+            return JSON.stringify(details);
+        }
+
         async function apiFetch(url, options = {}) {
             const headers = Object.assign({}, options.headers || {});
             if (adminToken) headers['Authorization'] = 'Bearer ' + adminToken;
@@ -1237,6 +1668,7 @@
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.getElementById(id).classList.remove('hidden');
             document.getElementById('btn-' + id)?.classList.add('active');
+            if (id === 'tab-tasks') loadDailyTasks();
         }
 
         function openModal(id, keepEditState = false) {
@@ -1274,11 +1706,16 @@
                     document.getElementById('e-email').value = '';
                     document.getElementById('e-phone').value = '';
                     document.getElementById('e-dept').value = '';
+                    populateBranchSelect([]);
                     populateManagerSelect(null, '');
                     document.getElementById('e-bal-annual').value = 21;
                     document.getElementById('e-bal-casual').value = 6;
                     document.getElementById('e-bal-sick').value = 15;
                     document.getElementById('e-bal-perm').value = 4;
+                    document.getElementById('e-base-salary').value = 0;
+                    document.getElementById('e-perf-rating').value = 0;
+                    document.getElementById('e-daily-allowance').value = 0;
+                    document.getElementById('e-monthly-allowance').value = 0;
                 }
             }
             if (id === 'modal-add-request') {
@@ -1502,10 +1939,17 @@
         }
 
         async function loadData() {
+            const perfMonthInput = document.getElementById('emp-perf-month');
+            if (perfMonthInput && !perfMonthInput.value) {
+                const nowLocal = new Date();
+                perfMonthInput.value = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}`;
+            }
+            const selectedPerfMonth = perfMonthInput ? perfMonthInput.value : '';
+            const empUrl = selectedPerfMonth ? `/api/v1/admin/employees?month=${encodeURIComponent(selectedPerfMonth)}` : '/api/v1/admin/employees';
             const [net, branches, employees, logs, frauds, devices, settings, hrReqData] = await Promise.all([
                 safeJson('/api/v1/admin/network-info', {}),
                 safeJson('/api/v1/admin/branches', []),
-                safeJson('/api/v1/admin/employees', []),
+                safeJson(empUrl, []),
                 safeJson('/api/v1/admin/attendance-logs?limit=100', []),
                 safeJson('/api/v1/admin/fraud-alerts?limit=100', []),
                 safeJson('/api/v1/admin/devices', []),
@@ -1514,7 +1958,8 @@
             ]);
 
             detectedPublicIp = net.detected_public_ip || '';
-            document.getElementById('detected-ip-badge').innerText = detectedPublicIp || '--';
+            const ipBadge = document.getElementById('detected-ip-badge');
+            if (ipBadge) ipBadge.innerText = detectedPublicIp || '--';
 
             document.getElementById('stat-emp-count').innerText = employees.length;
             document.getElementById('stat-branch-count').innerText = branches.length;
@@ -1544,6 +1989,68 @@
             if (settings) renderSettings(settings);
         }
 
+        function populateBranchSelect(selectedBranchIds) {
+            const container = document.getElementById('e-branches-list');
+            if (!container) return;
+            const selectedSet = new Set(Array.isArray(selectedBranchIds) ? selectedBranchIds.filter(Boolean) : (selectedBranchIds ? [selectedBranchIds] : []));
+            if (!cachedBranches.length) {
+                container.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">لا توجد فروع نشطة حالياً</div>';
+                updateBranchSelectionHint();
+                return;
+            }
+            container.innerHTML = cachedBranches.map(b => {
+                const checked = selectedSet.has(b.id) ? 'checked' : '';
+                return `
+                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg border cursor-pointer transition ${checked ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" name="e-branch-chk" value="${escapeHtml(b.id)}" ${checked}
+                                onchange="onBranchCheckboxChange(this)"
+                                class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 shrink-0">
+                            <span class="font-bold text-slate-800 truncate">🏢 ${escapeHtml(b.name)}</span>
+                            <span class="font-mono text-[10px] text-slate-500">(${escapeHtml(b.code)})</span>
+                        </div>
+                        <span class="text-[10px] text-slate-500 shrink-0">نطاق ${b.radius_meters}م</span>
+                    </label>
+                `;
+            }).join('');
+            updateBranchSelectionHint();
+        }
+
+        function onBranchCheckboxChange(chk) {
+            const lbl = chk.closest('label');
+            if (lbl) {
+                lbl.classList.toggle('bg-indigo-50', chk.checked);
+                lbl.classList.toggle('border-indigo-300', chk.checked);
+                lbl.classList.toggle('bg-white', !chk.checked);
+                lbl.classList.toggle('border-slate-200', !chk.checked);
+            }
+            updateBranchSelectionHint();
+        }
+
+        function clearBranchSelection() {
+            document.querySelectorAll('input[name="e-branch-chk"]').forEach(chk => {
+                chk.checked = false;
+                onBranchCheckboxChange(chk);
+            });
+        }
+
+        function getSelectedBranchIds() {
+            return Array.from(document.querySelectorAll('input[name="e-branch-chk"]:checked')).map(c => c.value);
+        }
+
+        function updateBranchSelectionHint() {
+            const hint = document.getElementById('e-branches-hint');
+            if (!hint) return;
+            const count = getSelectedBranchIds().length;
+            if (count === 0) {
+                hint.innerText = 'بدون تحديد: يُسمح للموظف بالبصمة من أي فرع نشط.';
+                hint.className = 'text-[10px] text-slate-500 mt-1';
+            } else {
+                hint.innerText = `✅ تم تحديد ${count} ${count === 1 ? 'فرع' : 'فروع'} — لن يُسمح للموظف بالبصمة إلا داخلها فقط.`;
+                hint.className = 'text-[10px] text-indigo-700 font-bold mt-1';
+            }
+        }
+
         function populateManagerSelect(excludeEmpId, selectedMgrId) {
             const sel = document.getElementById('e-manager-id');
             if (!sel) return;
@@ -1553,6 +2060,10 @@
                 .join('');
             sel.innerHTML = '<option value="">— بدون مدير مباشر (الإدارة العليا مباشرة) —</option>' + opts;
             sel.value = selectedMgrId || '';
+        }
+
+        function filterEmployeesTable() {
+            renderEmployeesTableRows(cachedEmployees);
         }
 
         function renderEmployees(list) {
@@ -1573,47 +2084,100 @@
                 reqEmpSel.innerHTML = empOpts || '<option value="">لا يوجد موظفين</option>';
                 if (cur) reqEmpSel.value = cur;
             }
+            renderEmployeesTableRows(list);
+        }
+
+        function renderEmployeesTableRows(list) {
             const tbody = document.getElementById('employees-table-body');
-            if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-slate-400">لا يوجد موظفين مسجلين حالياً</td></tr>';
+            const q = (document.getElementById('emp-search')?.value || '').trim().toLowerCase();
+            const filtered = q
+                ? list.filter(e =>
+                    (e.full_name || '').toLowerCase().includes(q) ||
+                    (e.employee_code || '').toLowerCase().includes(q) ||
+                    (e.department || '').toLowerCase().includes(q)
+                )
+                : list;
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">لا يوجد موظفين مطابقين للبحث حالياً</td></tr>';
                 return;
             }
-            tbody.innerHTML = list.map(e => `
-                <tr class="hover:bg-slate-50">
-                    <td class="p-3.5 font-bold font-mono text-indigo-700">${escapeHtml(e.employee_code)}</td>
-                    <td class="p-3.5">
-                        <div class="font-bold text-slate-900">${escapeHtml(e.full_name)}</div>
-                        ${e.subordinates_count > 0 ? `<span class="inline-block mt-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded text-[10px] font-bold">👔 مدير لـ ${e.subordinates_count} موظف</span>` : ''}
-                    </td>
-                    <td class="p-3.5 text-slate-500">${escapeHtml(e.email)}</td>
-                    <td class="p-3.5 text-slate-600">${escapeHtml(e.department || 'العام')}</td>
-                    <td class="p-3.5">
-                        ${e.manager_name
-                            ? `<div class="font-bold text-slate-800 text-[11px]">👔 ${escapeHtml(e.manager_name)}</div><div class="font-mono text-[10px] text-indigo-600">${escapeHtml(e.manager_code || '')}</div>`
-                            : '<span class="text-slate-400 text-[11px]">الإدارة العليا</span>'}
-                    </td>
-                    <td class="p-3.5">
-                        <div class="flex flex-wrap gap-1 text-[10px] font-bold">
-                            <span class="bg-sky-50 text-sky-800 border border-sky-200 px-1.5 py-0.5 rounded-md">اعتيادي: ${e.annual_leave_balance ?? 21}</span>
-                            <span class="bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md">عارضة: ${e.casual_leave_balance ?? 6}</span>
-                            <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-md">مرضي: ${e.sick_leave_balance ?? 15}</span>
-                            <span class="bg-purple-50 text-purple-800 border border-purple-200 px-1.5 py-0.5 rounded-md">⏰ أذونات: ${e.remaining_permission_hours_month ?? e.monthly_permission_hours ?? 4}س/${e.monthly_permission_hours ?? 4}س</span>
+
+            const activeMonth = document.getElementById('emp-perf-month')?.value || (filtered[0]?.performance_month || '');
+            tbody.innerHTML = filtered.map(e => {
+                const monthRatingVal = e.monthly_performance_rating ?? e.performance_rating ?? 0;
+                const monthRatingPct = Math.round(Number(monthRatingVal) * 10000) / 100;
+                const showRealEmail = e.email && !String(e.email).endsWith('@walaahr.local');
+                return `
+                <tr class="hover:bg-slate-50/90 transition align-middle">
+                    <td class="py-3 px-4 align-middle">
+                        <div class="flex items-start gap-2.5">
+                            <span class="shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono font-black text-[11px] px-2 py-0.5 rounded-lg">${escapeHtml(e.employee_code)}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 text-xs leading-snug">${escapeHtml(e.full_name)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    <span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(e.department || 'العام')}</span>
+                                    ${e.subordinates_count > 0 ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded text-[10px] font-bold">👔 مدير (${e.subordinates_count})</span>` : ''}
+                                </div>
+                                ${showRealEmail ? `<div class="text-[10px] text-slate-400 font-mono truncate">${escapeHtml(e.email)}</div>` : ''}
+                            </div>
                         </div>
                     </td>
-                    <td class="p-3.5">
-                        ${e.is_face_enrolled
-                    ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px]">مسجلة ✅ (${escapeHtml(e.face_model_version || 'AI')})</span>`
-                    : '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px]">بانتظار التفعيل ⚠️</span>'}
+                    <td class="py-3 px-4 align-middle">
+                        <div class="font-black text-emerald-700 text-xs whitespace-nowrap">${Number(e.base_salary || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م</div>
+                        <div class="flex flex-wrap items-center gap-1 mt-1 text-[10px] font-bold">
+                            <button type="button" onclick="openMonthlyPerfModal('${escapeHtml(e.id)}')"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition whitespace-nowrap ${monthRatingPct > 0 ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 border-slate-200'}"
+                                title="تعديل تقييم الأداء لشهر ${escapeHtml(activeMonth)}">
+                                ⭐ تقييم ${escapeHtml(activeMonth)}: ${monthRatingPct}%
+                            </button>
+                            ${Number(e.daily_allowance || 0) > 0 ? `<span class="bg-sky-50 text-sky-800 border border-sky-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">يومي: ${Number(e.daily_allowance).toLocaleString('en-US')}</span>` : ''}
+                            ${Number(e.monthly_allowance || 0) > 0 ? `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">شهري: ${Number(e.monthly_allowance).toLocaleString('en-US')}</span>` : ''}
+                        </div>
                     </td>
-                    <td class="p-3.5">${e.bound_device_id ? `<div class="text-indigo-700 font-bold text-[11px]">📱 ${escapeHtml(e.bound_device_model || 'مربوط')}</div>` : '<span class="text-slate-400">غير مربوط</span>'}</td>
-                    <td class="p-3.5 text-center flex flex-wrap items-center justify-center gap-1.5">
-                        <button onclick="openEditEmployee('${escapeHtml(e.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-bold text-[10px] border border-slate-200">✏️ تعديل</button>
-                        ${!e.is_face_enrolled ? `<button onclick="genActivationCode('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg font-bold text-[10px] border border-indigo-200">🔑 كود تفعيل</button>` : ''}
-                        <button onclick="resetEmployeeFace('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 px-2.5 py-1 rounded-lg font-bold text-[10px] border border-amber-200">🔄 إعادة تعيين</button>
-                        <button onclick="deleteEmployee('${escapeHtml(e.id)}')" class="text-rose-500 hover:text-rose-700 font-bold px-2 py-1" title="تعطيل الموظف">🚫</button>
+                    <td class="py-3 px-4 align-middle">
+                        <div>
+                            ${Array.isArray(e.allowed_branches) && e.allowed_branches.length
+                        ? `<div class="flex flex-wrap gap-1">${e.allowed_branches.map(b => `<span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md font-bold text-[10px] whitespace-nowrap">🏢 ${escapeHtml(b.name)}</span>`).join('')}</div>`
+                        : '<span class="inline-block bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md text-[10px] font-semibold">أي فرع نشط</span>'}
+                        </div>
+                        <div class="mt-1 text-[10px] text-slate-500">
+                            ${e.manager_name
+                        ? `👔 <span class="font-bold text-slate-700">${escapeHtml(e.manager_name)}</span>`
+                        : '<span class="text-slate-400">الإدارة العليا</span>'}
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 align-middle">
+                        <div class="grid grid-cols-2 gap-1 text-[10px] font-bold text-center">
+                            <span class="bg-sky-50 text-sky-800 border border-sky-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">اعتيادي: ${e.annual_leave_balance ?? 21}</span>
+                            <span class="bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">عارضة: ${e.casual_leave_balance ?? 6}</span>
+                            <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">مرضي: ${e.sick_leave_balance ?? 15}</span>
+                            <span class="bg-purple-50 text-purple-800 border border-purple-200 px-1.5 py-0.5 rounded-md whitespace-nowrap">⏰ ${e.remaining_permission_hours_month ?? e.monthly_permission_hours ?? 4}/${e.monthly_permission_hours ?? 4}س</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 align-middle">
+                        <div class="space-y-1">
+                            ${e.is_face_enrolled
+                        ? `<span class="inline-block bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">مسجلة ✅</span>`
+                        : '<span class="inline-block bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">بانتظار التفعيل ⚠️</span>'}
+                            <div class="text-[10px]">
+                                ${e.bound_device_id ? `<span class="text-indigo-700 font-bold">📱 ${escapeHtml(e.bound_device_model || 'مربوط')}</span>` : '<span class="text-slate-400">غير مربوط</span>'}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 align-middle">
+                        <div class="grid grid-cols-2 gap-1.5 w-[152px] mx-auto">
+                            <button onclick="openEditEmployee('${escapeHtml(e.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-slate-200 whitespace-nowrap">✏️ تعديل</button>
+                            <button onclick="openMonthlyPerfModal('${escapeHtml(e.id)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 px-2 py-1 rounded-lg font-bold text-[10px] border border-amber-200 whitespace-nowrap">⭐ تقييم</button>
+                            ${!e.is_face_enrolled
+                        ? `<button onclick="genActivationCode('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-indigo-200 whitespace-nowrap">🔑 تفعيل</button>`
+                        : `<button onclick="resetEmployeeFace('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-sky-200 whitespace-nowrap">🔄 إعادة</button>`}
+                            <button onclick="deleteEmployee('${escapeHtml(e.id)}', '${escapeHtml(e.full_name)}', '${escapeHtml(e.employee_code)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-rose-200 whitespace-nowrap">🗑️ حذف</button>
+                        </div>
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function renderEmployeeBalancesTable(list) {
@@ -1641,8 +2205,8 @@
                     </td>
                     <td class="p-3">
                         ${e.manager_name
-                            ? `<span class="font-bold text-slate-700 text-[11px]">👔 ${escapeHtml(e.manager_name)}</span>`
-                            : '<span class="text-slate-400 text-[11px]">الإدارة العليا</span>'}
+                        ? `<span class="font-bold text-slate-700 text-[11px]">👔 ${escapeHtml(e.manager_name)}</span>`
+                        : '<span class="text-slate-400 text-[11px]">الإدارة العليا</span>'}
                     </td>
                     <td class="p-3 text-center">
                         <span class="bg-sky-100 text-sky-900 font-black px-2 py-0.5 rounded-lg">${e.annual_leave_balance ?? 21} يوم</span>
@@ -1710,8 +2274,8 @@
                     </td>
                     <td class="p-3.5">
                         ${r.assigned_manager_name
-                            ? `<div class="font-bold text-indigo-900 text-[11px]">👔 ${escapeHtml(r.assigned_manager_name)}</div><div class="font-mono text-[10px] text-slate-400">${escapeHtml(r.assigned_manager_code || '')}</div>`
-                            : '<span class="text-slate-400 text-[11px]">الإدارة العليا</span>'}
+                        ? `<div class="font-bold text-indigo-900 text-[11px]">👔 ${escapeHtml(r.assigned_manager_name)}</div><div class="font-mono text-[10px] text-slate-400">${escapeHtml(r.assigned_manager_code || '')}</div>`
+                        : '<span class="text-slate-400 text-[11px]">الإدارة العليا</span>'}
                     </td>
                     <td class="p-3.5">
                         <span class="px-2 py-0.5 rounded-lg border font-bold text-[10px] ${catStyle[r.request_category] || 'bg-slate-100 text-slate-700'}">${escapeHtml(r.category_label)}</span>
@@ -1873,7 +2437,7 @@
                     <td class="p-3.5 text-center flex flex-wrap items-center justify-center gap-1.5">
                         <button onclick="openEditBranch('${escapeHtml(b.id)}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg font-bold text-[10px] border border-indigo-200">✏️ تعديل</button>
                         <button onclick="openBranchKiosk('${escapeHtml(b.code)}')" class="bg-slate-900 hover:bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">📺 شاشة QR المدخل</button>
-                        <button onclick="deleteBranch('${escapeHtml(b.id)}')" class="text-rose-500 hover:text-rose-700 font-bold px-2 py-1" title="تعطيل الفرع">🚫</button>
+                        <button onclick="deleteBranch('${escapeHtml(b.id)}', '${escapeHtml(b.name)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg font-bold text-[10px]">🗑️ حذف</button>
                     </td>
                 </tr>
             `).join('');
@@ -1889,8 +2453,8 @@
                 <tr class="hover:bg-slate-50">
                     <td class="p-3.5">
                         ${d.employee_name
-                            ? `<div class="font-bold text-slate-900">👤 ${escapeHtml(d.employee_name)}</div><div class="text-[10px] font-mono text-indigo-600 font-bold">${escapeHtml(d.employee_code || '')} • ${escapeHtml(d.employee_department || 'العام')}</div>`
-                            : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[10px] font-bold">غير مربوط حالياً</span>'}
+                    ? `<div class="font-bold text-slate-900">👤 ${escapeHtml(d.employee_name)}</div><div class="text-[10px] font-mono text-indigo-600 font-bold">${escapeHtml(d.employee_code || '')} • ${escapeHtml(d.employee_department || 'العام')}</div>`
+                    : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[10px] font-bold">غير مربوط حالياً</span>'}
                     </td>
                     <td class="p-3.5 font-bold text-slate-800">${escapeHtml(d.device_model)}</td>
                     <td class="p-3.5 uppercase font-semibold text-slate-600">${escapeHtml(d.os_name)} ${escapeHtml(d.os_version)}</td>
@@ -1898,9 +2462,14 @@
                     <td class="p-3.5">${d.is_blocked ? '<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">محظور 🚫</span>' : '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثوق ✅</span>'}</td>
                     <td class="p-3.5 font-mono text-slate-500">${formatLocalDateTime(d.last_seen_at || d.registered_at)}</td>
                     <td class="p-3.5 text-center">
-                        <button onclick="toggleDeviceBlock('${escapeHtml(d.id)}')" class="text-xs font-bold px-3 py-1 rounded-xl ${d.is_blocked ? 'bg-emerald-600 text-white' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}">
-                            ${d.is_blocked ? 'فك الحظر' : 'حظر الهاتف'}
-                        </button>
+                        <div class="inline-flex items-center justify-center gap-1.5">
+                            <button onclick="toggleDeviceBlock('${escapeHtml(d.id)}')" class="text-xs font-bold px-3 py-1 rounded-xl whitespace-nowrap ${d.is_blocked ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                                ${d.is_blocked ? 'فك الحظر' : 'حظر الهاتف'}
+                            </button>
+                            <button onclick="deleteDevice('${escapeHtml(d.id)}', '${escapeHtml(d.device_model)}')" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap">
+                                🗑️ حذف
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `).join('');
@@ -1912,14 +2481,14 @@
 
             const approved = list.filter(l => l.status === 'APPROVED');
             qBody.innerHTML = approved.length ? approved.slice(0, 8).map(l => `
-                <tr>
-                    <td class="p-2.5 font-bold text-slate-800">${escapeHtml(l.employee_name)}</td>
-                    <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${l.punch_type === 'CHECK_IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${l.punch_type === 'CHECK_IN' ? 'حضور' : 'انصراف'}</span></td>
-                    <td class="p-2.5 font-mono text-slate-600">${Math.round(l.distance_to_branch_meters || 0)}م</td>
-                    <td class="p-2.5 font-mono text-indigo-700 font-bold">${l.face_similarity_score ? (l.face_similarity_score * 100).toFixed(0) + '%' : '--'}</td>
-                    <td class="p-2.5 font-mono text-slate-400">${formatLocalTime(l.server_timestamp)}</td>
+                <tr class="h-12 hover:bg-slate-50/80 transition-colors">
+                    <td class="py-2 px-2 text-right align-middle font-bold text-slate-800 truncate" title="${escapeHtml(l.employee_name)}">${escapeHtml(l.employee_name)}</td>
+                    <td class="py-2 px-2 text-center align-middle"><span class="inline-block min-w-[48px] px-2 py-0.5 rounded-md font-bold text-[10px] ${l.punch_type === 'CHECK_IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${l.punch_type === 'CHECK_IN' ? 'حضور' : 'انصراف'}</span></td>
+                    <td class="py-2 px-2 text-center align-middle font-mono text-slate-600 whitespace-nowrap">${Math.round(l.distance_to_branch_meters || 0)}م</td>
+                    <td class="py-2 px-2 text-center align-middle font-mono text-indigo-700 font-bold whitespace-nowrap">${l.face_similarity_score ? (l.face_similarity_score * 100).toFixed(0) + '%' : '--'}</td>
+                    <td class="py-2 px-2 text-center align-middle font-mono">${formatLocalDateTimeStack(l.server_timestamp)}</td>
                 </tr>
-            `).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">لا توجد بصمات معتمدة</td></tr>';
+            `).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد بصمات معتمدة</td></tr>';
 
             fBody.innerHTML = list.length ? list.map(l => {
                 const anchors = [];
@@ -1954,14 +2523,17 @@
                 fBody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد محاولات تلاعب</td></tr>';
                 return;
             }
-            qBody.innerHTML = list.slice(0, 8).map(f => `
-                <tr>
-                    <td class="p-2.5 font-bold text-rose-700 text-[11px]">${escapeHtml(f.alert_type)}</td>
-                    <td class="p-2.5 text-[10px] text-slate-600">${escapeHtml(JSON.stringify(f.details).slice(0, 45))}</td>
-                    <td class="p-2.5 font-mono text-[10px] text-slate-500">${escapeHtml(f.client_ip || '')}</td>
-                    <td class="p-2.5 font-mono text-slate-400 text-[10px]">${formatLocalTime(f.created_at)}</td>
-                </tr>
-            `).join('');
+            qBody.innerHTML = list.slice(0, 8).map(f => {
+                const rawDetails = f.details ? JSON.stringify(f.details) : '';
+                const cleanReason = formatFraudReason(f.details);
+                return `
+                <tr class="h-12 hover:bg-rose-50/40 transition-colors">
+                    <td class="py-2 px-2 text-right align-middle font-bold text-rose-700 text-[10px] truncate" title="${escapeHtml(f.alert_type)}">${escapeHtml(f.alert_type)}</td>
+                    <td class="py-2 px-2 text-right align-middle text-[11px] text-slate-600 truncate" title="${escapeHtml(rawDetails)}">${escapeHtml(cleanReason)}</td>
+                    <td class="py-2 px-2 text-center align-middle font-mono text-[10px] text-slate-500 whitespace-nowrap" dir="ltr">${escapeHtml(f.client_ip || '--')}</td>
+                    <td class="py-2 px-2 text-center align-middle font-mono">${formatLocalDateTimeStack(f.created_at)}</td>
+                </tr>`;
+            }).join('');
 
             fBody.innerHTML = list.map(f => `
                 <tr class="hover:bg-rose-50/20">
@@ -2016,11 +2588,20 @@
             document.getElementById('e-email').value = emp.email || '';
             document.getElementById('e-phone').value = emp.phone || '';
             document.getElementById('e-dept').value = emp.department || '';
+            populateBranchSelect(
+                Array.isArray(emp.allowed_branch_ids) && emp.allowed_branch_ids.length
+                    ? emp.allowed_branch_ids
+                    : (emp.branch_id ? [emp.branch_id] : [])
+            );
             populateManagerSelect(emp.id, emp.manager_id || '');
             document.getElementById('e-bal-annual').value = emp.annual_leave_balance ?? 21;
             document.getElementById('e-bal-casual').value = emp.casual_leave_balance ?? 6;
             document.getElementById('e-bal-sick').value = emp.sick_leave_balance ?? 15;
             document.getElementById('e-bal-perm').value = emp.monthly_permission_hours ?? 4;
+            document.getElementById('e-base-salary').value = emp.base_salary ?? 0;
+            document.getElementById('e-perf-rating').value = Math.round((Number(emp.performance_rating || 0) * 100) * 100) / 100;
+            document.getElementById('e-daily-allowance').value = emp.daily_allowance ?? 0;
+            document.getElementById('e-monthly-allowance').value = emp.monthly_allowance ?? 0;
             openModal('modal-add-employee', true);
         }
 
@@ -2035,11 +2616,16 @@
                 email: document.getElementById('e-email').value.trim(),
                 phone: document.getElementById('e-phone').value.trim() || null,
                 department: document.getElementById('e-dept').value.trim() || 'العام',
+                allowed_branch_ids: getSelectedBranchIds(),
                 manager_id: document.getElementById('e-manager-id').value || '',
                 annual_leave_balance: parseFloat(document.getElementById('e-bal-annual').value) || 0,
                 casual_leave_balance: parseFloat(document.getElementById('e-bal-casual').value) || 0,
                 sick_leave_balance: parseFloat(document.getElementById('e-bal-sick').value) || 0,
-                monthly_permission_hours: parseFloat(document.getElementById('e-bal-perm').value) || 0
+                monthly_permission_hours: parseFloat(document.getElementById('e-bal-perm').value) || 0,
+                base_salary: parseFloat(document.getElementById('e-base-salary').value) || 0,
+                performance_rating: Math.round(((parseFloat(document.getElementById('e-perf-rating').value) || 0) / 100) * 10000) / 10000,
+                daily_allowance: parseFloat(document.getElementById('e-daily-allowance').value) || 0,
+                monthly_allowance: parseFloat(document.getElementById('e-monthly-allowance').value) || 0
             };
             const res = await apiFetch(url, {
                 method,
@@ -2081,10 +2667,80 @@
             } else showToast(data.detail || 'خطأ', true);
         }
 
-        async function deleteEmployee(id) {
-            if (!confirm('تعطيل حساب هذا الموظف؟ (تبقى سجلاته التاريخية محفوظة)')) return;
-            const res = await apiFetch(`/api/v1/admin/employees/${id}`, { method: 'DELETE' });
-            if (res.ok) { showToast('تم تعطيل الموظف'); loadData(); }
+        let activePerfEmpId = null;
+
+        async function openMonthlyPerfModal(empId) {
+            const emp = cachedEmployees.find(x => x.id === empId);
+            if (!emp) return;
+            activePerfEmpId = emp.id;
+            const curMonth = document.getElementById('emp-perf-month')?.value || new Date().toISOString().slice(0, 7);
+            document.getElementById('mp-emp-label').innerText = `${emp.full_name} (${emp.employee_code}) — الراتب: ${Number(emp.base_salary || 0).toLocaleString('en-US')} ج.م`;
+            document.getElementById('mp-month').value = curMonth;
+            const curRating = emp.monthly_performance_rating ?? emp.performance_rating ?? 0;
+            document.getElementById('mp-rating').value = Math.round(Number(curRating) * 10000) / 100;
+            document.getElementById('mp-notes').value = emp.monthly_performance_notes || '';
+            openModal('modal-monthly-perf');
+            await loadMonthlyPerfHistory(emp.id);
+        }
+
+        async function loadMonthlyPerfHistory(empId) {
+            const box = document.getElementById('mp-history-list');
+            box.innerHTML = '<div class="text-center text-slate-400 py-2">جاري التحميل...</div>';
+            const data = await safeJson(`/api/v1/admin/employees/${encodeURIComponent(empId)}/performance`, { records: [] });
+            const recs = data.records || [];
+            if (!recs.length) {
+                box.innerHTML = '<div class="text-center text-slate-400 py-3 bg-slate-50 rounded-xl">لا يوجد تقييمات شهرية محفوظة بعد</div>';
+                return;
+            }
+            box.innerHTML = recs.map(r => {
+                const pct = Math.round(Number(r.rating || 0) * 10000) / 100;
+                return `
+                    <div onclick="pickMonthlyPerfRecord('${escapeHtml(r.month)}', ${pct}, '${escapeHtml(r.notes || '')}')"
+                        class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 cursor-pointer transition">
+                        <div>
+                            <div class="font-mono font-bold text-slate-800">${escapeHtml(r.month)}</div>
+                            ${r.notes ? `<div class="text-[10px] text-slate-500">${escapeHtml(r.notes)}</div>` : ''}
+                        </div>
+                        <span class="bg-amber-100 text-amber-900 border border-amber-300 font-black px-2.5 py-0.5 rounded-lg">${pct}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function pickMonthlyPerfRecord(month, pct, notes) {
+            document.getElementById('mp-month').value = month;
+            document.getElementById('mp-rating').value = pct;
+            document.getElementById('mp-notes').value = notes;
+        }
+
+        async function submitMonthlyPerformance(e) {
+            e.preventDefault();
+            if (!activePerfEmpId) return;
+            const month = document.getElementById('mp-month').value;
+            const pct = parseFloat(document.getElementById('mp-rating').value) || 0;
+            const notes = document.getElementById('mp-notes').value.trim() || null;
+            const res = await apiFetch(`/api/v1/admin/employees/${encodeURIComponent(activePerfEmpId)}/performance`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ month, rating: Math.round((pct / 100) * 10000) / 10000, notes })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(`✅ ${data.message || 'تم حفظ التقييم الشهري'}`);
+                await loadMonthlyPerfHistory(activePerfEmpId);
+                loadData();
+            } else {
+                showToast(data.detail || 'فشل حفظ التقييم الشهري', true);
+            }
+        }
+
+        async function deleteEmployee(id, fullName, code) {
+            const label = fullName ? `${fullName} (${code || ''})` : 'هذا الموظف';
+            if (!confirm(`هل أنت متأكد من حذف الموظف ${label} نهائياً من النظام؟`)) return;
+            const res = await apiFetch(`/api/v1/admin/employees/${encodeURIComponent(id)}?permanent=true`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) { showToast(`🗑️ ${data.message || 'تم حذف الموظف نهائياً'}`); loadData(); }
+            else showToast(data.detail || 'فشل حذف الموظف', true);
         }
 
         function fillCurrentOfficeIp() {
@@ -2309,11 +2965,13 @@
             else showToast('تعذر فتح شاشة QR', true);
         }
 
-        async function deleteBranch(id) {
-            if (!confirm('تعطيل هذا الفرع؟')) return;
-            await apiFetch(`/api/v1/admin/branches/${id}`, { method: 'DELETE' });
-            showToast('تم تعطيل الفرع');
-            loadData();
+        async function deleteBranch(id, name) {
+            const label = name ? `(${name})` : '';
+            if (!confirm(`هل أنت متأكد من حذف الفرع ${label} نهائياً من النظام؟`)) return;
+            const res = await apiFetch(`/api/v1/admin/branches/${encodeURIComponent(id)}?permanent=true`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) { showToast(`🗑️ ${data.message || 'تم حذف الفرع نهائياً'}`); loadData(); }
+            else showToast(data.detail || 'فشل حذف الفرع', true);
         }
 
         async function toggleDeviceBlock(id) {
@@ -2321,6 +2979,15 @@
             const data = await res.json();
             showToast(data.message);
             loadData();
+        }
+
+        async function deleteDevice(id, model) {
+            const label = model ? `(${model})` : '';
+            if (!confirm(`هل أنت متأكد من حذف الهاتف ${label} نهائياً من النظام؟`)) return;
+            const res = await apiFetch(`/api/v1/admin/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) { showToast(`🗑️ ${data.message || 'تم حذف الهاتف نهائياً'}`); loadData(); }
+            else showToast(data.detail || 'فشل حذف الهاتف', true);
         }
 
         async function loadLogsFiltered() {
@@ -2356,6 +3023,193 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast('✅ تم تحميل تقرير Excel (4 شيتات شاملة الإجازات والأذونات والمأموريات) بنجاح!');
+        }
+
+        // ----------------- DAILY TASKS (ADMIN DASHBOARD) -----------------
+        let cachedAdminTasks = [];
+
+        function populateTasksEmpFilter() {
+            const sel = document.getElementById('task-filter-emp');
+            if (!sel || typeof cachedEmployees === 'undefined') return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">كل الموظفين</option>' + (cachedEmployees || []).map(e =>
+                `<option value="${escapeHtml(e.employee_code)}">${escapeHtml(e.full_name)} (${escapeHtml(e.employee_code)})</option>`
+            ).join('');
+            sel.value = prev;
+        }
+
+        async function loadDailyTasks() {
+            populateTasksEmpFilter();
+            const dfEl = document.getElementById('task-filter-from');
+            const dtEl = document.getElementById('task-filter-to');
+            const empEl = document.getElementById('task-filter-emp');
+            const stEl = document.getElementById('task-filter-status');
+
+            const qs = new URLSearchParams();
+            if (dfEl?.value) qs.set('date_from', dfEl.value);
+            if (dtEl?.value) qs.set('date_to', dtEl.value);
+            if (empEl?.value) qs.set('employee_code', empEl.value);
+            if (stEl?.value) qs.set('status', stEl.value);
+
+            const tbody = document.getElementById('tasks-table-body');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">⏳ جارٍ تحميل المهام اليومية...</td></tr>';
+
+            try {
+                const res = await apiFetch('/api/v1/admin/tasks?' + qs.toString());
+                const data = await res.json();
+                if (!res.ok) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-500">${escapeHtml(data.detail || 'تعذر التحميل')}</td></tr>`;
+                    return;
+                }
+
+                if (data.today_date && dfEl && !dfEl.value && dtEl && !dtEl.value) {
+                    dfEl.value = data.today_date;
+                    dtEl.value = data.today_date;
+                }
+
+                const s = data.summary || {};
+                document.getElementById('tasks-kpi-total').innerText = s.total_tasks ?? 0;
+                document.getElementById('tasks-kpi-hours').innerText = `${s.total_hours ?? 0} س`;
+                document.getElementById('tasks-kpi-logged').innerText = s.employees_logged ?? 0;
+                document.getElementById('tasks-kpi-missing').innerText = s.missing_today_count ?? 0;
+
+                const badge = document.getElementById('count-tasks-missing');
+                if (badge) {
+                    if ((s.missing_today_count || 0) > 0) {
+                        badge.innerText = s.missing_today_count;
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                const missing = data.missing_employees || [];
+                const alertBox = document.getElementById('tasks-missing-alert');
+                if (missing.length > 0) {
+                    alertBox.classList.remove('hidden');
+                    document.getElementById('tasks-missing-date').innerText = data.check_date || '';
+                    document.getElementById('tasks-missing-chips').innerHTML = missing.map(m =>
+                        `<span class="px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold">👤 ${escapeHtml(m.full_name)} <span class="text-slate-400">(${escapeHtml(m.employee_code)} - ${escapeHtml(m.department)})</span></span>`
+                    ).join('');
+                } else {
+                    alertBox.classList.add('hidden');
+                }
+
+                cachedAdminTasks = data.tasks || [];
+                if (!cachedAdminTasks.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400">لا توجد مهام مسجلة تطابق الفلتر المحدد.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = cachedAdminTasks.map(t => {
+                    const stBadge = t.status === 'COMPLETED'
+                        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">✅ مكتملة</span>'
+                        : t.status === 'IN_PROGRESS'
+                            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">⏳ قيد التنفيذ</span>'
+                            : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">📌 مؤجلة</span>';
+
+                    const reviewHtml = (t.manager_rating || t.manager_comment)
+                        ? `<div class="space-y-0.5">
+                            ${t.manager_rating ? `<div class="text-amber-500 font-bold">${'⭐'.repeat(t.manager_rating)} (${t.manager_rating}/5)</div>` : ''}
+                            ${t.manager_comment ? `<div class="text-slate-700">💬 ${escapeHtml(t.manager_comment)}</div>` : ''}
+                            ${t.reviewed_by ? `<div class="text-[10px] text-slate-400">✍️ ${escapeHtml(t.reviewed_by)}</div>` : ''}
+                           </div>`
+                        : '<span class="text-slate-400">لم تُقيّم بعد</span>';
+
+                    return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="p-3.5">
+                            <div class="font-bold text-slate-900">${escapeHtml(t.employee_name)}</div>
+                            <div class="text-[11px] text-slate-400">${escapeHtml(t.employee_code)} • ${escapeHtml(t.employee_department)}</div>
+                        </td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <div class="font-bold text-indigo-700">📅 ${escapeHtml(t.task_date)}</div>
+                            <div class="text-[11px] text-slate-600">🕒 ${escapeHtml(t.from_time)} - ${escapeHtml(t.to_time)} (${t.duration_minutes} د)</div>
+                        </td>
+                        <td class="p-3.5 max-w-xs">
+                            <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
+                            ${t.details ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.details)}</div>` : ''}
+                        </td>
+                        <td class="p-3.5">${stBadge}</td>
+                        <td class="p-3.5 max-w-xs">${reviewHtml}</td>
+                        <td class="p-3.5 whitespace-nowrap text-[11px] text-slate-500">${escapeHtml(t.created_at_local || '')}</td>
+                        <td class="p-3.5 text-center whitespace-nowrap space-x-1 space-x-reverse">
+                            <button onclick="openAdminTaskReview('${t.id}')"
+                                class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-[11px]">⭐ تقييم</button>
+                            <button onclick="deleteAdminTask('${t.id}')"
+                                class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-[11px]">🗑️</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            } catch (e) {
+                if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-rose-500">تعذر الاتصال بالسيرفر</td></tr>';
+            }
+        }
+
+        function openAdminTaskReview(taskId) {
+            const t = cachedAdminTasks.find(x => x.id === taskId);
+            if (!t) return;
+            document.getElementById('review-task-id').value = t.id;
+            document.getElementById('review-task-rating').value = t.manager_rating || '';
+            document.getElementById('review-task-comment').value = t.manager_comment || '';
+            document.getElementById('review-task-summary').innerHTML =
+                `<div class="font-bold text-slate-900">${escapeHtml(t.employee_name)} — ${escapeHtml(t.task_date)} (${escapeHtml(t.from_time)} - ${escapeHtml(t.to_time)})</div>` +
+                `<div class="mt-1 text-indigo-700 font-bold">${escapeHtml(t.title)}</div>` +
+                (t.details ? `<div class="mt-0.5 text-slate-500">${escapeHtml(t.details)}</div>` : '');
+            document.getElementById('modal-task-review').classList.remove('hidden');
+        }
+
+        async function submitAdminTaskReview() {
+            const id = document.getElementById('review-task-id').value;
+            const ratingVal = document.getElementById('review-task-rating').value;
+            const commentVal = document.getElementById('review-task-comment').value.trim();
+            if (!ratingVal && !commentVal) {
+                return showToast('يرجى اختيار تقييم أو كتابة تعليق أولاً', true);
+            }
+            const res = await apiFetch(`/api/v1/admin/tasks/${encodeURIComponent(id)}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    manager_rating: ratingVal ? parseInt(ratingVal, 10) : null,
+                    manager_comment: commentVal
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) return showToast(data.detail || 'تعذر حفظ التقييم', true);
+            document.getElementById('modal-task-review').classList.add('hidden');
+            showToast('✅ تم حفظ التقييم والتعليق بنجاح');
+            loadDailyTasks();
+        }
+
+        async function deleteAdminTask(taskId) {
+            if (!confirm('هل أنت متأكد من حذف هذه المهمة؟')) return;
+            const res = await apiFetch(`/api/v1/admin/tasks/${encodeURIComponent(taskId)}`, { method: 'DELETE' });
+            if (!res.ok) return showToast('تعذر حذف المهمة', true);
+            showToast('🗑️ تم حذف المهمة');
+            loadDailyTasks();
+        }
+
+        async function exportDailyTasksExcel() {
+            const df = document.getElementById('task-filter-from')?.value || '';
+            const dt = document.getElementById('task-filter-to')?.value || '';
+            const ec = document.getElementById('task-filter-emp')?.value || '';
+            const st = document.getElementById('task-filter-status')?.value || '';
+            const qs = new URLSearchParams();
+            if (df) qs.set('date_from', df);
+            if (dt) qs.set('date_to', dt);
+            if (ec) qs.set('employee_code', ec);
+            if (st) qs.set('status', st);
+            showToast('⏳ جاري تجهيز ملف Excel للمهام اليومية...');
+            const res = await apiFetch('/api/v1/admin/tasks/export-excel?' + qs.toString());
+            if (!res.ok) return showToast('تعذر تصدير المهام إلى Excel', true);
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `WalaaHR_DailyTasks_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('✅ تم تحميل تقرير المهام اليومية (Excel) بنجاح!');
         }
 
         async function openProtectedPhoto(snapshotPath, name, timeStr) {

@@ -32,6 +32,11 @@ from app.storage import save_snapshot_from_base64
 router = APIRouter(prefix="/api/v1/attendance", tags=["Attendance Punch"])
 
 
+def _get_employee_assigned_branch_ids(emp: Employee) -> list[str]:
+    raw = emp.allowed_branch_ids if isinstance(emp.allowed_branch_ids, list) and len(emp.allowed_branch_ids) > 0 else ([emp.branch_id] if emp.branch_id else [])
+    return list(dict.fromkeys([str(bid).strip() for bid in raw if str(bid or "").strip()]))
+
+
 def _get_manager_team_stats(db: Session, emp: Employee) -> tuple[Optional[str], bool, int, int]:
     """Returns (manager_name, is_manager, subordinates_count, team_pending_count)."""
     mgr_name = emp.manager.full_name if emp.manager else None
@@ -199,6 +204,10 @@ def resolve_bound_device_session(payload: DeviceSessionRequest, db: Session = De
         "employee_code": emp.employee_code,
         "full_name": emp.full_name,
         "department": emp.department or "العام",
+        "branch_id": emp.branch_id,
+        "allowed_branch_ids": _get_employee_assigned_branch_ids(emp),
+        "branch_name": emp.branch.name if emp.branch else None,
+        "branch_code": emp.branch.code if emp.branch else None,
         "manager_name": mgr_name,
         "is_manager": is_mgr,
         "subordinates_count": sub_cnt,
@@ -250,6 +259,10 @@ def get_employee_enrollment_status(employee_code: str, db: Session = Depends(get
         "employee_code": emp.employee_code,
         "full_name": emp.full_name,
         "department": emp.department or "العام",
+        "branch_id": emp.branch_id,
+        "allowed_branch_ids": _get_employee_assigned_branch_ids(emp),
+        "branch_name": emp.branch.name if emp.branch else None,
+        "branch_code": emp.branch.code if emp.branch else None,
         "manager_name": mgr_name,
         "is_manager": is_mgr,
         "subordinates_count": sub_cnt,
@@ -561,9 +574,49 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
     # Also check whether the employee has an APPROVED Mission covering today (allows punching outside geofence,
     # while STILL strictly enforcing Face AI, Hardware Binding, and Anti-Mock GPS).
     active_mission = _get_active_mission_today(db, employee.id, server_time, cfg)
-    branches = db.query(Branch).filter(Branch.is_active == True).all()
-    if not branches and not active_mission:
-        raise HTTPException(status_code=500, detail="لا توجد فروع مفعلة في النظام.")
+    assigned_branch_ids = _get_employee_assigned_branch_ids(employee)
+    assigned_branches = []
+    if assigned_branch_ids:
+        assigned_branches = (
+            db.query(Branch)
+            .filter(Branch.id.in_(assigned_branch_ids), Branch.is_active == True)
+            .all()
+        )
+        if not assigned_branches and not active_mission:
+            geo_err = "BRANCH_INACTIVE: الفروع المربوط بها الموظف غير نشطة حالياً. يرجى مراجعة إدارة الموارد البشرية."
+            db.add(
+                AttendanceLog(
+                    employee_id=employee.id,
+                    branch_id=assigned_branch_ids[0],
+                    device_id=device.id,
+                    punch_type=payload.punch_type,
+                    server_timestamp=server_time,
+                    client_timestamp=payload.client_timestamp,
+                    status="REJECTED",
+                    rejection_reason=geo_err,
+                    latitude=payload.latitude,
+                    longitude=payload.longitude,
+                    gps_accuracy_meters=payload.gps_accuracy_meters,
+                    is_mock_location_detected=payload.is_mock_location,
+                    face_similarity_score=similarity,
+                    liveness_score=liveness_score,
+                    face_snapshot=saved_snapshot_url,
+                    client_ip=client_ip,
+                )
+            )
+            db.commit()
+            return PunchVerificationResponse(
+                success=False,
+                status="REJECTED",
+                server_timestamp=server_time,
+                message="الفروع المربوط بها حسابك غير نشطة حالياً.",
+                rejection_reason=geo_err,
+            )
+        branches = assigned_branches
+    else:
+        branches = db.query(Branch).filter(Branch.is_active == True).all()
+        if not branches and not active_mission:
+            raise HTTPException(status_code=500, detail="لا توجد فروع مفعلة في النظام.")
 
     target_branch = None
     best_geo_result = None
@@ -601,6 +654,10 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
 
     if best_geo_result is not None:
         geo_ok, geo_err, distance_m, flags = best_geo_result
+        if not geo_ok and assigned_branches and geo_err and not payload.is_mock_location:
+            names_str = "، ".join(b.name for b in assigned_branches)
+            label = "الفرع المخصص" if len(assigned_branches) == 1 else "الفروع المخصصة"
+            geo_err = f"[{label}: {names_str}] {geo_err}"
     else:
         geo_ok = False
         geo_err = "MOCK_GPS_DETECTED: تم رصد تطبيق تزييف موقع." if payload.is_mock_location else "NO_BRANCH_CONFIGURED"

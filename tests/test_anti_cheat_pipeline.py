@@ -887,3 +887,194 @@ def test_direct_manager_approval_workflow_no_auto_approve(setup_database):
     emp1_row = next(e for e in emps_resp if e["employee_code"] == "EMP-1001")
     assert emp1_row["monthly_permission_hours"] == 2.0
     assert "remaining_permission_hours_month" in emp1_row
+
+
+def test_employee_assigned_branch_enforcement(setup_database):
+    """
+    Verifies linking an employee to a specific branch:
+      1. Admin can assign branch_id on PATCH /api/v1/admin/employees/{id}
+      2. Employee linked to Branch A is REJECTED when trying to punch at Branch B (even though Branch B is active)
+      3. Employee linked to Branch A is APPROVED when punching at Branch A
+      4. Unassigning branch_id allows the employee to punch at any active branch (e.g. Branch B)
+    """
+    sample_face = setup_database["enrolled_face"]
+    dev_token = setup_database["device_token"]
+    headers = _admin_headers()
+    fp = "sha256_hardware_fingerprint_employee_1"
+
+    # Create a second & third active branch far from Cairo HQ (branch-1)
+    br2_res = client.post(
+        "/api/v1/admin/branches",
+        headers=headers,
+        json={
+            "name": "Alexandria Branch",
+            "code": "ALX-02",
+            "latitude": 31.2001,
+            "longitude": 29.9187,
+            "radius_meters": 100,
+            "allowed_wifi_bssids": ["aa:bb:cc:dd:ee:ff"],
+        },
+    )
+    assert br2_res.status_code == 201, br2_res.text
+    br2_id = br2_res.json()["id"]
+
+    br3_res = client.post(
+        "/api/v1/admin/branches",
+        headers=headers,
+        json={
+            "name": "Aswan Branch",
+            "code": "ASW-03",
+            "latitude": 24.0889,
+            "longitude": 32.8998,
+            "radius_meters": 100,
+            "allowed_wifi_bssids": ["11:22:33:44:55:66"],
+        },
+    )
+    assert br3_res.status_code == 201, br3_res.text
+    br3_id = br3_res.json()["id"]
+
+    # Link EMP-1001 to TWO branches: Cairo HQ (branch-1) AND Alexandria (br2_id)
+    upd = client.patch(
+        "/api/v1/admin/employees/emp-1",
+        headers=headers,
+        json={"allowed_branch_ids": ["branch-1", br2_id]},
+    )
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["allowed_branch_ids"] == ["branch-1", br2_id]
+    assert upd.json()["branch_id"] == "branch-1"
+
+    # List employees should expose allowed_branch_ids and allowed_branches
+    emps = client.get("/api/v1/admin/employees", headers=headers).json()
+    emp1 = next(e for e in emps if e["id"] == "emp-1")
+    assert emp1["allowed_branch_ids"] == ["branch-1", br2_id]
+    assert [b["code"] for b in emp1["allowed_branches"]] == ["CAI-01", "ALX-02"]
+
+    def _do_punch(punch_type: str, lat: float, lng: float, bssid: str):
+        ch = client.post(
+            "/api/v1/attendance/challenge",
+            json={"employee_code": "EMP-1001", "device_fingerprint": fp, "device_token": dev_token},
+        )
+        assert ch.status_code == 200, ch.text
+        c_data = ch.json()
+        return client.post(
+            "/api/v1/attendance/punch",
+            json={
+                "employee_code": "EMP-1001",
+                "punch_type": punch_type,
+                "nonce": c_data["nonce"],
+                "device_fingerprint": fp,
+                "device_token": dev_token,
+                "face_embedding": sample_face,
+                "liveness_proof": {
+                    "actions_performed": c_data["expected_actions"],
+                    "motion_timestamp_ms": [100, 350],
+                    "liveness_score": 0.96,
+                },
+                "latitude": lat,
+                "longitude": lng,
+                "gps_accuracy_meters": 10.0,
+                "is_mock_location": False,
+                "wifi_bssid": bssid,
+                "client_timestamp": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+
+    # Attempt CHECK_IN at Aswan Branch (NOT in assigned list) -> MUST BE REJECTED
+    res_wrong = _do_punch("CHECK_IN", 24.0889, 32.8998, "11:22:33:44:55:66")
+    assert res_wrong.status_code == 200
+    body_wrong = res_wrong.json()
+    assert body_wrong["status"] == "REJECTED"
+    assert "Cairo HQ Branch" in (body_wrong["rejection_reason"] or "")
+    assert "Alexandria Branch" in (body_wrong["rejection_reason"] or "")
+
+    # Attempt CHECK_IN at assigned Cairo HQ Branch -> MUST BE APPROVED
+    res_right = _do_punch("CHECK_IN", 30.0444, 31.2357, "00:14:22:01:23:45")
+    assert res_right.status_code == 200
+    body_right = res_right.json()
+    assert body_right["status"] == "APPROVED"
+    assert body_right["telemetry_details"]["branch"] == "Cairo HQ Branch"
+
+    # Attempt CHECK_OUT at second assigned branch (Alexandria Branch) -> MUST BE APPROVED
+    res_second = _do_punch("CHECK_OUT", 31.2001, 29.9187, "aa:bb:cc:dd:ee:ff")
+    assert res_second.status_code == 200
+    assert res_second.json()["status"] == "APPROVED"
+    assert res_second.json()["telemetry_details"]["branch"] == "Alexandria Branch"
+
+    # Clear allowed_branch_ids -> allows punching at ANY active branch (including Aswan)
+    upd_any = client.patch("/api/v1/admin/employees/emp-1", headers=headers, json={"allowed_branch_ids": []})
+    assert upd_any.status_code == 200
+    assert upd_any.json()["allowed_branch_ids"] == []
+    assert upd_any.json()["branch_id"] is None
+
+    res_any = _do_punch("CHECK_IN", 24.0889, 32.8998, "11:22:33:44:55:66")
+    assert res_any.status_code == 200
+    assert res_any.json()["status"] == "APPROVED"
+    assert res_any.json()["telemetry_details"]["branch"] == "Aswan Branch"
+
+    # Verify creating a new employee directly with multiple allowed_branch_ids works too
+    new_emp = client.post(
+        "/api/v1/admin/employees",
+        headers=headers,
+        json={"employee_code": "EMP-2002", "full_name": "Multi Branch Staff", "allowed_branch_ids": [br2_id, br3_id]},
+    )
+    assert new_emp.status_code == 201, new_emp.text
+    assert new_emp.json()["allowed_branch_ids"] == [br2_id, br3_id]
+
+
+def test_monthly_performance_ratings_and_permanent_delete(setup_database):
+    """Verifies per-month performance ratings (CRUD + history) and permanent employee deletion."""
+    headers = _admin_headers()
+
+    # Save different ratings for two different months on emp-1
+    r1 = client.put(
+        "/api/v1/admin/employees/emp-1/performance",
+        headers=headers,
+        json={"month": "2026-11", "rating": 0.15, "notes": "أداء جيد في نوفمبر"},
+    )
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["rating"] == 0.15
+
+    r2 = client.put(
+        "/api/v1/admin/employees/emp-1/performance",
+        headers=headers,
+        json={"month": "2026-12", "rating": 0.25, "notes": "أداء ممتاز في ديسمبر"},
+    )
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["rating"] == 0.25
+
+    # Querying employees by month returns that exact month's rating
+    emps_nov = client.get("/api/v1/admin/employees?month=2026-11", headers=headers).json()
+    emp1_nov = next(e for e in emps_nov if e["id"] == "emp-1")
+    assert emp1_nov["performance_month"] == "2026-11"
+    assert emp1_nov["monthly_performance_rating"] == 0.15
+    assert emp1_nov["has_monthly_rating"] is True
+
+    emps_dec = client.get("/api/v1/admin/employees?month=2026-12", headers=headers).json()
+    emp1_dec = next(e for e in emps_dec if e["id"] == "emp-1")
+    assert emp1_dec["performance_month"] == "2026-12"
+    assert emp1_dec["monthly_performance_rating"] == 0.25
+
+    # History endpoint returns both months newest-first
+    hist = client.get("/api/v1/admin/employees/emp-1/performance", headers=headers)
+    assert hist.status_code == 200
+    recs = hist.json()["records"]
+    assert [r["month"] for r in recs] == ["2026-12", "2026-11"]
+
+    # Permanent delete removes the employee completely (including monthly performance records)
+    del_res = client.delete("/api/v1/admin/employees/emp-1?permanent=true", headers=headers)
+    assert del_res.status_code == 200, del_res.text
+    remaining = client.get("/api/v1/admin/employees?include_inactive=true", headers=headers).json()
+    assert not any(e["id"] == "emp-1" for e in remaining)
+
+    # List & permanently delete device
+    devs = client.get("/api/v1/admin/devices", headers=headers)
+    assert devs.status_code == 200, devs.text
+    assert any(d["id"] == "dev-1" for d in devs.json())
+    del_dev = client.delete("/api/v1/admin/devices/dev-1", headers=headers)
+    assert del_dev.status_code == 200, del_dev.text
+    assert not any(d["id"] == "dev-1" for d in client.get("/api/v1/admin/devices", headers=headers).json())
+
+    # Permanently delete branch
+    del_br = client.delete("/api/v1/admin/branches/branch-1?permanent=true", headers=headers)
+    assert del_br.status_code == 200, del_br.text
+    assert not any(b["id"] == "branch-1" for b in client.get("/api/v1/admin/branches?include_inactive=true", headers=headers).json())

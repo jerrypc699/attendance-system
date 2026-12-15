@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.models import AdminUser, Branch
-from app.routers import admin, attendance, auth, requests as hr_requests
+from app.routers import admin, attendance, auth, requests as hr_requests, tasks as daily_tasks
 from app.security.auth import hash_password
 
 
@@ -34,10 +34,16 @@ def run_startup_migrations():
             ("enrollment_token_hash", "VARCHAR(128)"),
             ("enrollment_token_expires_at", "DATETIME"),
             ("manager_id", "VARCHAR(36)"),
+            ("branch_id", "VARCHAR(36)"),
+            ("allowed_branch_ids", "JSON DEFAULT '[]'"),
             ("annual_leave_balance", "REAL DEFAULT 21.0"),
             ("casual_leave_balance", "REAL DEFAULT 6.0"),
             ("sick_leave_balance", "REAL DEFAULT 15.0"),
             ("monthly_permission_hours", "REAL DEFAULT 4.0"),
+            ("base_salary", "REAL DEFAULT 0.0"),
+            ("performance_rating", "REAL DEFAULT 0.0"),
+            ("daily_allowance", "REAL DEFAULT 0.0"),
+            ("monthly_allowance", "REAL DEFAULT 0.0"),
         ],
         "hr_requests": [
             ("assigned_manager_id", "VARCHAR(36)"),
@@ -76,6 +82,10 @@ def run_startup_migrations():
                 ("casual_leave_balance", 6.0),
                 ("sick_leave_balance", 15.0),
                 ("monthly_permission_hours", 4.0),
+                ("base_salary", 0.0),
+                ("performance_rating", 0.0),
+                ("daily_allowance", 0.0),
+                ("monthly_allowance", 0.0),
             ):
                 try:
                     conn.execute(
@@ -135,7 +145,7 @@ if allowed_origins:
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 else:
@@ -143,7 +153,7 @@ else:
         CORSMiddleware,
         allow_origins=["*"],
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -162,6 +172,7 @@ app.include_router(auth.router)
 app.include_router(attendance.router)
 app.include_router(admin.router)
 app.include_router(hr_requests.router)
+app.include_router(daily_tasks.router)
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 DASHBOARD_FILE = os.path.join(STATIC_DIR, "dashboard.html")
