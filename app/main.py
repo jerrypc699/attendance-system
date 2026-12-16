@@ -44,6 +44,7 @@ def run_startup_migrations():
             ("performance_rating", "REAL DEFAULT 0.0"),
             ("daily_allowance", "REAL DEFAULT 0.0"),
             ("monthly_allowance", "REAL DEFAULT 0.0"),
+            ("punch_auth_mode", "VARCHAR(20)"),
         ],
         "hr_requests": [
             ("assigned_manager_id", "VARCHAR(36)"),
@@ -59,6 +60,8 @@ def run_startup_migrations():
             ("face_snapshot", "TEXT"),
             ("office_ip_verified", "BOOLEAN DEFAULT 0"),
             ("qr_verified", "BOOLEAN DEFAULT 0"),
+            ("auth_method", "VARCHAR(20) DEFAULT 'FACE'"),
+            ("device_biometric_verified", "BOOLEAN DEFAULT 0"),
         ],
     }
 

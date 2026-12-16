@@ -287,29 +287,49 @@
                 🚗 لديك مأمورية معتمدة اليوم (<span id="active-mission-text" class="text-white"></span>) — مسموح بالبصمة من موقع المأمورية
             </div>
 
-            <!-- 3-Tab Mode Switcher (Shown when face is enrolled) -->
+            <!-- 4-Tab Mode Switcher (Shown when face is enrolled) -->
             <div id="mobile-mode-tabs"
-                class="hidden w-full grid grid-cols-3 gap-1 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
+                class="hidden w-full grid grid-cols-4 gap-1 bg-slate-900 border border-slate-800 p-1 rounded-2xl">
                 <button type="button" id="btn-mode-punch" onclick="switchMobileTab('punch')"
-                    class="py-2 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition">
+                    class="py-2 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-0.5">
                     📸 البصمة
                 </button>
+                <button type="button" id="btn-mode-history" onclick="switchMobileTab('history')"
+                    class="py-2 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-0.5">
+                    📊 سجلي
+                </button>
                 <button type="button" id="btn-mode-tasks" onclick="switchMobileTab('tasks')"
-                    class="py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition">
+                    class="py-2 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-0.5">
                     📝 مهامي
                 </button>
                 <button type="button" id="btn-mode-requests" onclick="switchMobileTab('requests')"
-                    class="py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
+                    class="py-2 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-0.5">
                     <span>📅 الطلبات</span>
-                    <span id="mob-tab-team-badge" class="hidden bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
+                    <span id="mob-tab-team-badge" class="hidden bg-amber-400 text-slate-950 font-black px-1 py-0.5 rounded-full text-[9px] leading-none">0</span>
                 </button>
             </div>
 
             <!-- MODE 1: PUNCH VIEW -->
             <div id="mobile-punch-view" class="w-full space-y-4">
 
+            <!-- Auth Mode Picker (Shown when policy allows choice, or info badge when fixed) -->
+            <div id="auth-mode-bar" class="hidden w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-2 space-y-1.5">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-[10px] font-bold text-slate-400">🔐 طريقة التحقق</span>
+                    <span id="auth-mode-policy-label" class="text-[10px] font-extrabold text-indigo-300">بصمة الوجه</span>
+                </div>
+                <div id="auth-mode-selector" class="hidden grid grid-cols-3 gap-1">
+                    <button type="button" id="btn-auth-FACE" onclick="selectMobAuthMethod('FACE')"
+                        class="py-1.5 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white transition">👤 الوجه</button>
+                    <button type="button" id="btn-auth-FINGERPRINT" onclick="selectMobAuthMethod('FINGERPRINT')"
+                        class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">👆 بصمة الهاتف</button>
+                    <button type="button" id="btn-auth-BOTH" onclick="selectMobAuthMethod('BOTH')"
+                        class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">🔐 الاتنين معاً</button>
+                </div>
+            </div>
+
             <!-- Camera Viewport -->
-            <div class="flex justify-center">
+            <div id="camera-viewport-wrap" class="flex justify-center">
                 <div
                     class="relative w-56 h-56 sm:w-60 sm:h-60 rounded-full overflow-hidden bg-slate-900 border-4 border-indigo-600 shadow-2xl flex items-center justify-center shrink-0">
                     <video id="webcam" autoplay playsinline muted
@@ -328,6 +348,15 @@
                             class="bg-indigo-600 px-4 py-2 rounded-xl text-xs font-bold text-white">تشغيل
                             الكاميرا</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Fingerprint-Only Visual Card (Shown when selected auth method is FINGERPRINT) -->
+            <div id="fingerprint-viewport-wrap" class="hidden flex justify-center">
+                <div class="w-52 h-52 rounded-full bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 border-4 border-teal-500/80 shadow-2xl flex flex-col items-center justify-center p-5 text-center space-y-2">
+                    <div class="text-5xl">👆</div>
+                    <div class="text-xs font-black text-white">بصمة الهاتف البيومترية</div>
+                    <div class="text-[10px] text-teal-300 leading-relaxed">اضغط تسجيل حضور أو انصراف لتأكيد هويتك ببصمة الإصبع أو Face ID</div>
                 </div>
             </div>
 
@@ -384,6 +413,46 @@
                 </button>
             </div>
             </div><!-- /mobile-punch-view -->
+
+            <!-- MODE 1B: MY PUNCH HISTORY VIEW -->
+            <div id="mobile-history-view" class="hidden w-full space-y-3">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold text-indigo-300">📅 الشهر:</span>
+                        <input type="month" id="mob-hist-month" onchange="loadMyAttendanceHistory()"
+                            class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-xs font-mono font-bold">
+                    </div>
+                    <button type="button" onclick="loadMyAttendanceHistory()"
+                        class="bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 text-indigo-200 px-3 py-1.5 rounded-xl text-[11px] font-bold">
+                        🔄 تحديث
+                    </button>
+                </div>
+
+                <!-- Monthly Summary KPI Cards -->
+                <div class="grid grid-cols-4 gap-1.5 text-center">
+                    <div class="bg-emerald-950/50 border border-emerald-800/50 rounded-2xl p-2">
+                        <div id="hist-kpi-days" class="text-base font-black text-emerald-300">0</div>
+                        <div class="text-[9px] text-slate-400 font-bold">أيام الحضور</div>
+                    </div>
+                    <div class="bg-indigo-950/50 border border-indigo-800/50 rounded-2xl p-2">
+                        <div id="hist-kpi-hours" class="text-base font-black text-indigo-300">0</div>
+                        <div class="text-[9px] text-slate-400 font-bold">ساعات العمل</div>
+                    </div>
+                    <div class="bg-amber-950/50 border border-amber-800/50 rounded-2xl p-2">
+                        <div id="hist-kpi-late" class="text-base font-black text-amber-300">0د</div>
+                        <div class="text-[9px] text-slate-400 font-bold">إجمالي التأخير</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-2">
+                        <div id="hist-kpi-total" class="text-base font-black text-white">0</div>
+                        <div class="text-[9px] text-slate-400 font-bold">عدد البصمات</div>
+                    </div>
+                </div>
+
+                <!-- Punch List -->
+                <div id="mob-history-list" class="space-y-2 text-xs">
+                    <div class="text-center text-slate-400 py-6">⏳ جارٍ تحميل سجل بصماتك...</div>
+                </div>
+            </div>
 
             <!-- MODE 2: LEAVES, PERMISSIONS & MISSIONS VIEW -->
             <div id="mobile-requests-view" class="hidden w-full space-y-4">
@@ -1056,12 +1125,18 @@
                     ? 'لقد سجلت حضورك اليوم — جاهز لتسجيل الانصراف'
                     : 'جاهز لتسجيل الحضور بالبصمة الحية';
                 document.getElementById('challenge-text').innerText = lastTxt;
+                mobAuthPolicy = (data.punch_auth_mode || appConfig.punch_auth_mode || 'FACE').toUpperCase();
+                initMobAuthModeUI();
             } else {
                 badge.innerHTML = '<span class="text-amber-400">⚠️ يحتاج تفعيل</span>';
                 enrollBox.classList.remove('hidden');
                 punchBox.classList.add('hidden');
                 qrSec.classList.add('hidden');
                 modeTabs.classList.add('hidden');
+                const authBar = document.getElementById('auth-mode-bar');
+                if (authBar) authBar.classList.add('hidden');
+                document.getElementById('camera-viewport-wrap')?.classList.remove('hidden');
+                document.getElementById('fingerprint-viewport-wrap')?.classList.add('hidden');
                 document.getElementById('challenge-text').innerText = 'أدخل كود التفعيل من الإدارة والتقط صورة لوجهك';
             }
 
@@ -1094,26 +1169,172 @@
             ]
         };
         let mobReqCategory = 'LEAVE';
+        let mobAuthPolicy = 'FACE'; // 'FACE' | 'FINGERPRINT' | 'BOTH' | 'ANY'
+        let mobSelectedAuthMethod = 'FACE'; // 'FACE' | 'FINGERPRINT' | 'BOTH'
+        let cachedMyAttendanceLogs = [];
+
+        function initMobAuthModeUI() {
+            const bar = document.getElementById('auth-mode-bar');
+            const sel = document.getElementById('auth-mode-selector');
+            const lbl = document.getElementById('auth-mode-policy-label');
+            if (!bar) return;
+            bar.classList.remove('hidden');
+            if (mobAuthPolicy === 'ANY') {
+                sel.classList.remove('hidden');
+                const savedPref = localStorage.getItem('preferred_punch_auth_method');
+                selectMobAuthMethod(['FACE', 'FINGERPRINT', 'BOTH'].includes(savedPref) ? savedPref : 'FACE');
+            } else {
+                sel.classList.add('hidden');
+                selectMobAuthMethod(mobAuthPolicy);
+                const labels = {
+                    FACE: '👤 بصمة الوجه والحيوية',
+                    FINGERPRINT: '👆 بصمة الهاتف فقط',
+                    BOTH: '🔐 بصمة الهاتف + بصمة الوجه معاً'
+                };
+                if (lbl) lbl.innerText = labels[mobAuthPolicy] || mobAuthPolicy;
+            }
+        }
+
+        function selectMobAuthMethod(method) {
+            mobSelectedAuthMethod = method;
+            if (mobAuthPolicy === 'ANY') {
+                localStorage.setItem('preferred_punch_auth_method', method);
+            }
+            const lbl = document.getElementById('auth-mode-policy-label');
+            const labels = {
+                FACE: '👤 بصمة الوجه',
+                FINGERPRINT: '👆 بصمة الهاتف',
+                BOTH: '🔐 الوجه + بصمة الهاتف'
+            };
+            if (lbl) lbl.innerText = labels[method] || method;
+            ['FACE', 'FINGERPRINT', 'BOTH'].forEach(m => {
+                const b = document.getElementById('btn-auth-' + m);
+                if (!b) return;
+                b.className = (m === method)
+                    ? 'py-1.5 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white shadow transition'
+                    : 'py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition';
+            });
+            const camWrap = document.getElementById('camera-viewport-wrap');
+            const fpWrap = document.getElementById('fingerprint-viewport-wrap');
+            const chBadge = document.getElementById('challenge-badge');
+            const chTimer = document.getElementById('challenge-timer');
+            if (method === 'FINGERPRINT') {
+                camWrap?.classList.add('hidden');
+                fpWrap?.classList.remove('hidden');
+                stopCamera();
+                if (chBadge) chBadge.innerText = 'التحقق البيومتري للهاتف (Fingerprint / Face ID)';
+                if (chTimer) chTimer.innerText = 'سيطلب النظام تأكيد بصمة هاتفك المربوط مع التحقق من الموقع الجغرافي';
+            } else {
+                fpWrap?.classList.add('hidden');
+                camWrap?.classList.remove('hidden');
+                if (chBadge) chBadge.innerText = method === 'BOTH'
+                    ? 'التحقق المزدوج: بصمة الهاتف + بصمة الوجه (AI)'
+                    : 'اختبار الحيوية الذكي (Server AI)';
+                if (chTimer) chTimer.innerText = method === 'BOTH'
+                    ? 'سيطلب النظام تأكيد بصمة الهاتف أولاً ثم التحقق من الوجه والحيوية'
+                    : 'سيطلب النظام حركة عشوائية ويتحقق من وجهك بالذكاء الاصطناعي';
+                const punchView = document.getElementById('mobile-punch-view');
+                if (punchView && !punchView.classList.contains('hidden')) startCamera();
+            }
+        }
+
+        function _b64UrlToUint8(str) {
+            const pad = '='.repeat((4 - (str.length % 4)) % 4);
+            const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return arr;
+        }
+
+        function _uint8ToB64Url(buf) {
+            const bytes = new Uint8Array(buf);
+            let str = '';
+            for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
+            return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        async function verifyDeviceBiometricWebAuthn(employeeCode) {
+            if (!window.PublicKeyCredential || !navigator.credentials) {
+                throw new Error('متصفحك الحالي لا يدعم بصمة الهاتف البيومترية (WebAuthn). استخدم تطبيق الأندرويد أو بصمة الوجه.');
+            }
+            const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+            if (!available) {
+                throw new Error('لم يتم تفعيل بصمة الإصبع أو Face ID على هذا الهاتف.');
+            }
+            const credKey = 'webauthn_cred_id_' + String(employeeCode || 'emp').toUpperCase();
+            const savedCredId = localStorage.getItem(credKey);
+            const challenge = new Uint8Array(32);
+            crypto.getRandomValues(challenge);
+
+            if (!savedCredId) {
+                const userId = new TextEncoder().encode(String(employeeCode || 'employee'));
+                const cred = await navigator.credentials.create({
+                    publicKey: {
+                        challenge,
+                        rp: { name: 'Walaa HR Attendance' },
+                        user: { id: userId, name: String(employeeCode), displayName: currentEmployee?.full_name || String(employeeCode) },
+                        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                        timeout: 60000
+                    }
+                });
+                if (!cred || !cred.rawId) throw new Error('تم إلغاء التحقق ببصمة الهاتف.');
+                localStorage.setItem(credKey, _uint8ToB64Url(cred.rawId));
+                return true;
+            } else {
+                try {
+                    const assertion = await navigator.credentials.get({
+                        publicKey: {
+                            challenge,
+                            allowCredentials: [{ id: _b64UrlToUint8(savedCredId), type: 'public-key', transports: ['internal'] }],
+                            userVerification: 'required',
+                            timeout: 60000
+                        }
+                    });
+                    if (!assertion) throw new Error('تم إلغاء التحقق ببصمة الهاتف.');
+                    return true;
+                } catch (err) {
+                    if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+                        throw new Error('تم إلغاء التحقق ببصمة الهاتف أو فشل التعرف على البصمة.');
+                    }
+                    // Credential may have been invalidated on OS biometric change; re-register once
+                    localStorage.removeItem(credKey);
+                    return await verifyDeviceBiometricWebAuthn(employeeCode);
+                }
+            }
+        }
 
         function switchMobileTab(mode) {
             const punchView = document.getElementById('mobile-punch-view');
+            const histView = document.getElementById('mobile-history-view');
             const tasksView = document.getElementById('mobile-tasks-view');
             const reqView = document.getElementById('mobile-requests-view');
             const btnP = document.getElementById('btn-mode-punch');
+            const btnH = document.getElementById('btn-mode-history');
             const btnT = document.getElementById('btn-mode-tasks');
             const btnR = document.getElementById('btn-mode-requests');
 
-            const activeCls = 'py-2 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1';
-            const inactiveCls = 'py-2 rounded-xl text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1';
+            const activeCls = 'py-2 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-0.5';
+            const inactiveCls = 'py-2 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-0.5';
 
             punchView.classList.add('hidden');
+            histView.classList.add('hidden');
             tasksView.classList.add('hidden');
             reqView.classList.add('hidden');
             btnP.className = inactiveCls;
+            btnH.className = inactiveCls;
             btnT.className = inactiveCls;
             btnR.className = inactiveCls;
 
-            if (mode === 'requests') {
+            if (mode === 'history') {
+                histView.classList.remove('hidden');
+                btnH.className = activeCls;
+                stopCamera();
+                const mEl = document.getElementById('mob-hist-month');
+                if (mEl && !mEl.value) mEl.value = new Date().toISOString().slice(0, 7);
+                loadMyAttendanceHistory();
+            } else if (mode === 'requests') {
                 reqView.classList.remove('hidden');
                 btnR.className = activeCls;
                 stopCamera();
@@ -1131,8 +1352,113 @@
             } else {
                 punchView.classList.remove('hidden');
                 btnP.className = activeCls;
-                startCamera();
+                if (mobSelectedAuthMethod !== 'FINGERPRINT') startCamera();
             }
+        }
+
+        // ----------------- MY ATTENDANCE PUNCH HISTORY -----------------
+        async function loadMyAttendanceHistory() {
+            if (!currentEmployee) return;
+            const listEl = document.getElementById('mob-history-list');
+            const fp = getOrCreateDeviceFingerprint();
+            const tok = getDeviceToken(currentEmployee.employee_code) || getAnySavedDeviceToken();
+            if (!tok) {
+                listEl.innerHTML = '<div class="text-center text-amber-300 py-6">هذا الهاتف غير موثق بعد.</div>';
+                return;
+            }
+            const monthVal = document.getElementById('mob-hist-month')?.value || '';
+            listEl.innerHTML = '<div class="text-center text-slate-400 py-6">⏳ جارٍ تحميل سجل بصماتك...</div>';
+            try {
+                const res = await fetch('/api/v1/attendance/my-logs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_fingerprint: fp,
+                        device_token: tok,
+                        month: monthVal || null,
+                        limit: 120
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    listEl.innerHTML = `<div class="text-center text-rose-400 py-6">${escapeHtml(data.detail || 'تعذر تحميل السجل')}</div>`;
+                    return;
+                }
+                const s = data.summary || {};
+                document.getElementById('hist-kpi-days').innerText = s.days_present ?? 0;
+                document.getElementById('hist-kpi-hours').innerText = s.total_work_hours ?? 0;
+                document.getElementById('hist-kpi-late').innerText = `${s.total_late_minutes ?? 0}د`;
+                document.getElementById('hist-kpi-total').innerText = s.approved_count ?? 0;
+
+                const logs = data.logs || [];
+                cachedMyAttendanceLogs = logs;
+                if (!logs.length) {
+                    listEl.innerHTML = '<div class="text-center text-slate-500 py-8 bg-slate-900/60 border border-slate-800 rounded-2xl">لا توجد بصمات مسجلة في هذا الشهر</div>';
+                    return;
+                }
+
+                listEl.innerHTML = logs.map((l, idx) => {
+                    const isApproved = l.status === 'APPROVED';
+                    const isCheckIn = l.punch_type === 'CHECK_IN';
+                    const typeBadge = isCheckIn
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">🟢 حضور</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-950/80 text-sky-300 border border-sky-700/60">🔴 انصراف</span>';
+                    const statusBadge = isApproved
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-900/40 text-emerald-300">✅ معتمدة</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700/60">❌ مرفوضة</span>';
+                    const methodIcon = l.auth_method === 'FINGERPRINT' ? '👆' : (l.auth_method === 'BOTH' ? '🔐' : '👤');
+                    const lateBadge = l.is_late
+                        ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/50">⏰ تأخير ${l.late_minutes}د</span>`
+                        : '';
+                    return `
+                    <button type="button" onclick="showPunchDetailModal(${idx})"
+                        class="w-full text-right bg-slate-900/90 hover:bg-slate-800/90 border ${isApproved ? 'border-slate-800' : 'border-rose-800/60'} rounded-2xl p-3 space-y-1.5 transition active:scale-[0.99]">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">${typeBadge}${statusBadge}${lateBadge}</div>
+                            <span class="font-mono text-[11px] font-black text-white">${escapeHtml(l.local_time_short || l.local_time)}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-300">
+                            <span class="font-bold truncate">🏢 ${escapeHtml(l.branch_name || '--')}</span>
+                            <span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHtml(l.local_date)}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-800/80">
+                            <span>${methodIcon} ${escapeHtml(l.auth_method_ar || l.auth_method)}</span>
+                            <span class="text-indigo-400 font-bold">عرض التفاصيل ←</span>
+                        </div>
+                    </button>`;
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = '<div class="text-center text-rose-400 py-6">تعذر الاتصال بالسيرفر</div>';
+            }
+        }
+
+        function showPunchDetailModal(idx) {
+            const l = cachedMyAttendanceLogs[idx];
+            if (!l) return;
+            const isApproved = l.status === 'APPROVED';
+            const simText = l.face_similarity_score != null ? `${(l.face_similarity_score * 100).toFixed(1)}%` : 'غير مستخدم';
+            const liveText = l.liveness_score != null ? `${(l.liveness_score * 100).toFixed(0)}%` : 'غير مستخدم';
+            const checks = [];
+            if (l.device_biometric_verified) checks.push('👆 بصمة الهاتف ✅');
+            if (l.face_similarity_score != null) checks.push('👤 بصمة الوجه ✅');
+            if (l.office_ip_verified) checks.push('🌐 IP المكتب ✅');
+            if (l.wifi_bssid_verified) checks.push('📶 Wi-Fi ✅');
+            if (l.qr_verified) checks.push('📷 QR ✅');
+
+            const html = `
+                <div class="text-right space-y-1.5 text-xs bg-slate-950/70 rounded-2xl p-3.5 border border-slate-800">
+                    <p><strong>النوع:</strong> ${escapeHtml(l.punch_type_ar)} — <span class="${isApproved ? 'text-emerald-400' : 'text-rose-400'} font-black">${escapeHtml(l.status_ar)}</span></p>
+                    <p><strong>التاريخ والوقت:</strong> <span class="font-mono">${escapeHtml(l.local_date)} • ${escapeHtml(l.local_time)}</span></p>
+                    <p><strong>الفرع / الموقع:</strong> ${escapeHtml(l.branch_name || '--')}</p>
+                    <p><strong>طريقة التحقق:</strong> ${escapeHtml(l.auth_method_ar || l.auth_method)}</p>
+                    <p><strong>المسافة عن الفرع:</strong> ${l.distance_to_branch_meters != null ? escapeHtml(l.distance_to_branch_meters) + ' متر' : '--'} (دقة GPS: ${l.gps_accuracy_meters != null ? escapeHtml(l.gps_accuracy_meters) + 'م' : '--'})</p>
+                    ${l.auth_method !== 'FINGERPRINT' ? `<p><strong>تطابق الوجه:</strong> ${simText} • <strong>الحيوية:</strong> ${liveText}</p>` : ''}
+                    ${l.is_late ? `<p class="text-amber-300 font-bold"><strong>⏰ التأخير:</strong> ${l.late_minutes} دقيقة</p>` : ''}
+                    ${checks.length ? `<p class="text-[11px] text-emerald-300 pt-1 border-t border-slate-800">${checks.join(' • ')}</p>` : ''}
+                    ${l.rejection_reason ? `<p class="text-rose-400 font-bold pt-1 border-t border-slate-800"><strong>سبب الرفض:</strong> ${escapeHtml(l.rejection_reason)}</p>` : ''}
+                </div>
+            `;
+            showResult(isApproved, `تفاصيل بصمة ${l.punch_type_ar}`, html);
         }
 
         // ----------------- DAILY TASKS (MOBILE: EMPLOYEE + MANAGER) -----------------
@@ -1843,8 +2169,25 @@
             btnOut.disabled = true;
 
             try {
-                const camOk = await startCamera();
-                if (!camOk) return;
+                const chosenMethod = mobSelectedAuthMethod || 'FACE';
+                let deviceBioVerified = false;
+
+                // Step A: Device Fingerprint / FaceID (when FINGERPRINT or BOTH)
+                if (chosenMethod === 'FINGERPRINT' || chosenMethod === 'BOTH') {
+                    chText.innerText = '👆 يرجى تأكيد بصمة الهاتف (الإصبع / Face ID)...';
+                    chTimer.innerText = 'جاري التحقق من بصمة الجهاز المربوط...';
+                    try {
+                        deviceBioVerified = await verifyDeviceBiometricWebAuthn(currentEmployee.employee_code);
+                    } catch (bioErr) {
+                        showResult(false, 'فشل التحقق ببصمة الهاتف', `<p class="text-rose-400 font-bold">${escapeHtml(bioErr.message || 'لم يتم تأكيد البصمة')}</p>`);
+                        return;
+                    }
+                }
+
+                if (chosenMethod !== 'FINGERPRINT') {
+                    const camOk = await startCamera();
+                    if (!camOk) return;
+                }
 
                 const devFp = getOrCreateDeviceFingerprint();
                 const devToken = getDeviceToken(currentEmployee.employee_code);
@@ -1865,36 +2208,48 @@
                     return;
                 }
 
-                const actionsMap = {
-                    'BLINK_TWICE': 'ارمش بعينيك مرتين 👀',
-                    'TURN_HEAD_LEFT': 'حرّك رأسك قليلاً لليسار 👈',
-                    'TURN_HEAD_RIGHT': 'حرّك رأسك قليلاً لليمين 👉',
-                    'SMILE_PROMPTLY': 'ابتسم بوضوح 😊',
-                    'NOD_HEAD': 'أومئ برأسك للأعلى والأسفل ↕️'
-                };
-                const arabicActions = chData.expected_actions.map(a => actionsMap[a] || a).join(' ثم ');
-                chText.innerText = '⚡ نفّذ الآن: ' + arabicActions;
-                chTimer.innerText = 'جاري التقاط 3 إطارات متتالية للتحقق من الحركة الحقيقية...';
+                let validFrames = [];
+                let livenessProof = null;
 
-                // Capture 3 genuine sequential frames across 1.8 seconds for Server-Side Active Liveness!
-                promptEl.innerText = '📸 إطار 1/3 — انظر للكاميرا';
-                const f0 = captureFrameDataUrl();
-                const t0 = Date.now();
-                await new Promise(r => setTimeout(r, 900));
+                if (chosenMethod !== 'FINGERPRINT') {
+                    const actionsMap = {
+                        'BLINK_TWICE': 'ارمش بعينيك مرتين 👀',
+                        'TURN_HEAD_LEFT': 'حرّك رأسك قليلاً لليسار 👈',
+                        'TURN_HEAD_RIGHT': 'حرّك رأسك قليلاً لليمين 👉',
+                        'SMILE_PROMPTLY': 'ابتسم بوضوح 😊',
+                        'NOD_HEAD': 'أومئ برأسك للأعلى والأسفل ↕️'
+                    };
+                    const arabicActions = chData.expected_actions.map(a => actionsMap[a] || a).join(' ثم ');
+                    chText.innerText = '⚡ نفّذ الآن: ' + arabicActions;
+                    chTimer.innerText = 'جاري التقاط 3 إطارات متتالية للتحقق من الحركة الحقيقية...';
 
-                promptEl.innerText = '📸 إطار 2/3 — نفّذ الحركة الآن!';
-                const f1 = captureFrameDataUrl();
-                const t1 = Date.now();
-                await new Promise(r => setTimeout(r, 900));
+                    // Capture 3 genuine sequential frames across 1.8 seconds for Server-Side Active Liveness!
+                    promptEl.innerText = '📸 إطار 1/3 — انظر للكاميرا';
+                    const f0 = captureFrameDataUrl();
+                    const t0 = Date.now();
+                    await new Promise(r => setTimeout(r, 900));
 
-                promptEl.innerText = '📸 إطار 3/3 — جاري التحقق بالذكاء الاصطناعي...';
-                const f2 = captureFrameDataUrl();
-                const t2 = Date.now();
+                    promptEl.innerText = '📸 إطار 2/3 — نفّذ الحركة الآن!';
+                    const f1 = captureFrameDataUrl();
+                    const t1 = Date.now();
+                    await new Promise(r => setTimeout(r, 900));
 
-                const validFrames = [f0, f1, f2].filter(Boolean);
-                if (validFrames.length === 0) {
-                    showResult(false, 'خطأ بالكاميرا', '<p>تعذر التقاط صورة من الكاميرا.</p>');
-                    return;
+                    promptEl.innerText = '📸 إطار 3/3 — جاري التحقق بالذكاء الاصطناعي...';
+                    const f2 = captureFrameDataUrl();
+                    const t2 = Date.now();
+
+                    validFrames = [f0, f1, f2].filter(Boolean);
+                    if (validFrames.length === 0) {
+                        showResult(false, 'خطأ بالكاميرا', '<p>تعذر التقاط صورة من الكاميرا.</p>');
+                        return;
+                    }
+                    livenessProof = {
+                        actions_performed: chData.expected_actions,
+                        motion_timestamp_ms: [t0, t1, t2],
+                        liveness_score: 0.0
+                    };
+                } else {
+                    chText.innerText = '⏳ جاري إرسال وتأكيد بصمة الهاتف...';
                 }
 
                 // Clear expired QR token automatically
@@ -1909,13 +2264,12 @@
                         nonce: chData.nonce,
                         device_fingerprint: devFp,
                         device_token: devToken,
-                        face_snapshot: validFrames[validFrames.length - 1],
+                        auth_method: chosenMethod,
+                        device_biometric_verified: deviceBioVerified,
+                        device_biometric_type: deviceBioVerified ? 'webauthn_platform' : null,
+                        face_snapshot: validFrames.length ? validFrames[validFrames.length - 1] : null,
                         liveness_frames: validFrames,
-                        liveness_proof: {
-                            actions_performed: chData.expected_actions,
-                            motion_timestamp_ms: [t0, t1, t2],
-                            liveness_score: 0.0
-                        },
+                        liveness_proof: livenessProof,
                         latitude: currentPos.latitude,
                         longitude: currentPos.longitude,
                         gps_accuracy_meters: currentPos.accuracy,
@@ -1932,22 +2286,25 @@
 
                 if (pData.success) {
                     currentEmployee.last_punch_today = type;
-                    const simPct = ((pData.telemetry_details?.face_similarity || 0) * 100).toFixed(1);
+                    const simVal = pData.telemetry_details?.face_similarity;
+                    const simLine = simVal != null ? `<p><strong>تطابق الوجه (AI):</strong> ${escapeHtml((simVal * 100).toFixed(1))}%</p>` : '';
+                    const methodAr = pData.telemetry_details?.auth_method_ar || (chosenMethod === 'FINGERPRINT' ? 'بصمة الهاتف' : (chosenMethod === 'BOTH' ? 'الوجه + بصمة الهاتف' : 'بصمة الوجه'));
                     const missionInfo = pData.telemetry_details?.approved_mission
                         ? `<p class="text-teal-300 font-bold"><strong>🚗 المأمورية:</strong> ${escapeHtml(pData.telemetry_details.approved_mission)}</p>`
                         : '';
                     showResult(true, `✅ تم اعتماد ${type === 'CHECK_IN' ? 'الحضور' : 'الانصراف'}!`, `
                         <p><strong>الموظف:</strong> ${escapeHtml(pData.employee_name)}</p>
                         <p><strong>الفرع:</strong> ${escapeHtml(pData.telemetry_details?.branch || '--')}</p>
+                        <p><strong>طريقة التحقق:</strong> ${escapeHtml(methodAr)}</p>
                         ${missionInfo}
                         <p><strong>المسافة:</strong> ${escapeHtml(pData.telemetry_details?.distance_meters ?? '--')} متر</p>
-                        <p><strong>تطابق الوجه (AI):</strong> ${escapeHtml(simPct)}%</p>
+                        ${simLine}
                         <p><strong>التوقيت الرسمي:</strong> ${escapeHtml(formatLocalTime(pData.server_timestamp))}</p>
-                    `, validFrames[validFrames.length - 1]);
+                    `, validFrames.length ? validFrames[validFrames.length - 1] : null);
                 } else {
                     showResult(false, '❌ تم رفض البصمة', `
                         <p class="text-rose-400 font-bold">${escapeHtml(pData.rejection_reason || pData.detail || 'فشل التحقق')}</p>
-                    `, validFrames[validFrames.length - 1]);
+                    `, validFrames.length ? validFrames[validFrames.length - 1] : null);
                 }
             } catch (err) {
                 showResult(false, 'خطأ اتصال', `<p>${escapeHtml(err.message)}</p>`);

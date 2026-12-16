@@ -118,6 +118,7 @@ class EmployeeCreate(BaseModel):
     performance_rating: float = Field(default=0.0, ge=0.0, le=10.0)
     daily_allowance: float = Field(default=0.0, ge=0.0)
     monthly_allowance: float = Field(default=0.0, ge=0.0)
+    punch_auth_mode: Optional[str] = Field(default=None, pattern="^(FACE|FINGERPRINT|BOTH|ANY)$")
 
 
 class EmployeeUpdate(BaseModel):
@@ -137,6 +138,7 @@ class EmployeeUpdate(BaseModel):
     performance_rating: Optional[float] = Field(default=None, ge=0.0, le=10.0)
     daily_allowance: Optional[float] = Field(default=None, ge=0.0)
     monthly_allowance: Optional[float] = Field(default=None, ge=0.0)
+    punch_auth_mode: Optional[str] = Field(default=None, pattern="^(|SYSTEM_DEFAULT|FACE|FINGERPRINT|BOTH|ANY)$")
 
 
 class MonthlyPerformanceUpsert(BaseModel):
@@ -180,6 +182,7 @@ class EmployeeResponse(BaseModel):
     monthly_allowance: float = 0.0
     is_face_enrolled: bool = False
     face_model_version: Optional[str] = None
+    punch_auth_mode: Optional[str] = None
     is_active: bool = True
 
 
@@ -220,8 +223,11 @@ class PunchVerificationRequest(BaseModel):
     device_signature: Optional[str] = None
 
     # Biometric Telemetry (Server-Side AI uses face_snapshot + liveness_frames!)
+    auth_method: str = Field(default="FACE", pattern="^(FACE|FINGERPRINT|BOTH)$")
+    device_biometric_verified: bool = Field(default=False, description="True when native OS fingerprint/FaceID or WebAuthn platform authenticator verified the user")
+    device_biometric_type: Optional[str] = Field(default=None, max_length=40)
     face_embedding: Optional[List[float]] = None
-    liveness_proof: ActiveLivenessProof
+    liveness_proof: Optional[ActiveLivenessProof] = None
     face_snapshot: Optional[str] = None
     liveness_frames: List[str] = Field(default_factory=list, description="2-3 sequential camera frames captured during active liveness challenge")
 
@@ -328,3 +334,10 @@ class ManagerDailyTaskReview(BaseModel):
 class AdminDailyTaskReview(BaseModel):
     manager_rating: Optional[int] = Field(default=None, ge=1, le=5)
     manager_comment: Optional[str] = Field(default=None, max_length=1000)
+
+
+class EmployeeAttendanceHistoryQuery(BaseModel):
+    device_fingerprint: str = Field(..., min_length=8, max_length=128)
+    device_token: Optional[str] = None
+    month: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    limit: int = Field(default=100, ge=1, le=200)

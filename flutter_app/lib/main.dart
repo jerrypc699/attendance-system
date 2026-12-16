@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:http/http.dart' as http;
+import 'package:local_auth/local_auth.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'security_checker.dart';
 
@@ -95,6 +96,15 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
   List<dynamic> teamMissingEmployees = [];
   String teamTasksDate = "";
 
+  // Punch Auth Mode (FACE | FINGERPRINT | BOTH | ANY) & My Attendance History State
+  final LocalAuthentication _localAuth = LocalAuthentication();
+  String punchAuthPolicy = 'FACE';
+  String selectedAuthMethod = 'FACE';
+  bool isLoadingHistory = false;
+  String historyMonth = "";
+  Map<String, dynamic> historySummary = {};
+  List<dynamic> myAttendanceLogs = [];
+
   CameraController? _controller;
 
   @override
@@ -154,6 +164,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             directManagerName = data['manager_name'];
             isManager = data['is_manager'] == true;
             teamPendingCount = (data['team_pending_count'] as num?)?.toInt() ?? 0;
+            _applyPunchAuthPolicy(data['punch_auth_mode']?.toString());
             final lastPunch = data['last_punch_today'];
             challengeStatus = isFaceEnrolled
                 ? (lastPunch == 'CHECK_IN'
@@ -165,6 +176,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
           if (isFaceEnrolled) {
             _loadMyRequests();
             _loadMyTasks();
+            _loadMyAttendanceHistory();
           }
           return;
         }
@@ -282,11 +294,16 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
           directManagerName = data['manager_name'];
           isManager = data['is_manager'] == true;
           teamPendingCount = (data['team_pending_count'] as num?)?.toInt() ?? 0;
+          _applyPunchAuthPolicy(data['punch_auth_mode']?.toString());
           challengeStatus = isFaceEnrolled
-              ? "اضغط على زر الحضور أو الانصراف لبدء فحص الوجه والحيوية"
+              ? "اضغط على زر الحضور أو الانصراف لبدء التحقق"
               : "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك";
         });
-        if (isFaceEnrolled) _loadMyRequests();
+        if (isFaceEnrolled) {
+          _loadMyRequests();
+          _loadMyTasks();
+          _loadMyAttendanceHistory();
+        }
       } else {
         _showDialog("❌ خطأ", data['detail'] ?? "لم يتم العثور على الموظف.");
       }
@@ -359,7 +376,43 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     }
   }
 
-  /// Real Multi-Layer Anti-Cheat Attendance Punch (Server-Side AI + 3-Frame Active Liveness + Anti-Mock GPS)
+  void _applyPunchAuthPolicy(String? rawPolicy) {
+    final p = (rawPolicy ?? 'FACE').trim().toUpperCase();
+    punchAuthPolicy = ['FACE', 'FINGERPRINT', 'BOTH', 'ANY'].contains(p) ? p : 'FACE';
+    if (punchAuthPolicy == 'ANY') {
+      if (!['FACE', 'FINGERPRINT', 'BOTH'].contains(selectedAuthMethod)) {
+        selectedAuthMethod = 'FACE';
+      }
+    } else {
+      selectedAuthMethod = punchAuthPolicy;
+    }
+  }
+
+  Future<bool> _authenticateWithDeviceBiometrics() async {
+    try {
+      final canCheck = await _localAuth.canCheckBiometrics;
+      final isSupported = await _localAuth.isDeviceSupported();
+      if (!canCheck && !isSupported) {
+        throw Exception("هذا الهاتف لا يدعم بصمة الإصبع أو التحقق البيومتري المحلي.");
+      }
+      final ok = await _localAuth.authenticate(
+        localizedReason: 'يرجى تأكيد هويتك ببصمة الإصبع أو بصمة الهاتف لتسجيل الحضور',
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: true,
+        ),
+      );
+      if (!ok) {
+        throw Exception("تم إلغاء التحقق ببصمة الهاتف أو لم تتطابق البصمة.");
+      }
+      return true;
+    } catch (e) {
+      if (e is Exception) rethrow;
+      throw Exception("تعذر تشغيل مستشعر البصمة: $e");
+    }
+  }
+
+  /// Real Multi-Layer Anti-Cheat Attendance Punch (Supports FACE | FINGERPRINT | BOTH)
   Future<void> _executePunch(String punchType) async {
     setState(() {
       isProcessing = true;
@@ -367,7 +420,17 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     });
 
     try {
+      final chosenMethod = selectedAuthMethod;
+      bool deviceBioVerified = false;
+
+      // 0. Native Device Fingerprint / FaceID (when FINGERPRINT or BOTH)
+      if (chosenMethod == 'FINGERPRINT' || chosenMethod == 'BOTH') {
+        setState(() => challengeStatus = "👆 يرجى تأكيد بصمة الهاتف (الإصبع / Face ID)...");
+        deviceBioVerified = await _authenticateWithDeviceBiometrics();
+      }
+
       // 1. Collect real GPS + Anti-Mock + Wi-Fi BSSID + Hardware Fingerprint
+      setState(() => challengeStatus = "1. فحص موقع GPS وسلامة الجهاز...");
       final telemetry = await SecurityChecker.collectTelemetry();
       if (telemetry.isMockLocation) {
         throw Exception("MOCK_GPS_DETECTED: تم رصد برنامج موقع وهمي (Fake GPS)! أغلق تطبيقات التزييف.");
@@ -394,34 +457,46 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
       }
 
       final String nonce = chData['nonce'];
-      final List<String> actions = List<String>.from(chData['expected_actions']);
-      final actionsMap = {
-        'BLINK_TWICE': 'ارمش بعينيك مرتين 👀',
-        'TURN_HEAD_LEFT': 'حرّك رأسك قليلاً لليسار 👈',
-        'TURN_HEAD_RIGHT': 'حرّك رأسك قليلاً لليمين 👉',
-        'SMILE_PROMPTLY': 'ابتسم بوضوح 😊',
-        'NOD_HEAD': 'أومئ برأسك للأعلى والأسفل ↕️',
-      };
-      final arabicPrompt = actions.map((a) => actionsMap[a] ?? a).join(' ثم ');
+      List<String> frames = [];
+      Map<String, dynamic>? livenessProof;
 
-      // 3. Capture 3 Sequential Real Camera Frames for Server-Side AI Liveness & Recognition
-      setState(() => challengeStatus = "⚡ نفّذ الآن: $arabicPrompt (1/3)");
-      final f0 = await _captureFrameBase64();
-      final t0 = DateTime.now().millisecondsSinceEpoch;
-      await Future.delayed(const Duration(milliseconds: 900));
+      if (chosenMethod != 'FINGERPRINT') {
+        final List<String> actions = List<String>.from(chData['expected_actions']);
+        final actionsMap = {
+          'BLINK_TWICE': 'ارمش بعينيك مرتين 👀',
+          'TURN_HEAD_LEFT': 'حرّك رأسك قليلاً لليسار 👈',
+          'TURN_HEAD_RIGHT': 'حرّك رأسك قليلاً لليمين 👉',
+          'SMILE_PROMPTLY': 'ابتسم بوضوح 😊',
+          'NOD_HEAD': 'أومئ برأسك للأعلى والأسفل ↕️',
+        };
+        final arabicPrompt = actions.map((a) => actionsMap[a] ?? a).join(' ثم ');
 
-      setState(() => challengeStatus = "⚡ نفّذ الآن: $arabicPrompt (2/3)");
-      final f1 = await _captureFrameBase64();
-      final t1 = DateTime.now().millisecondsSinceEpoch;
-      await Future.delayed(const Duration(milliseconds: 900));
+        // 3. Capture 3 Sequential Real Camera Frames for Server-Side AI Liveness & Recognition
+        setState(() => challengeStatus = "⚡ نفّذ الآن: $arabicPrompt (1/3)");
+        final f0 = await _captureFrameBase64();
+        final t0 = DateTime.now().millisecondsSinceEpoch;
+        await Future.delayed(const Duration(milliseconds: 900));
 
-      setState(() => challengeStatus = "🤖 جارٍ التحقق من الوجه بالذكاء الاصطناعي (3/3)...");
-      final f2 = await _captureFrameBase64();
-      final t2 = DateTime.now().millisecondsSinceEpoch;
+        setState(() => challengeStatus = "⚡ نفّذ الآن: $arabicPrompt (2/3)");
+        final f1 = await _captureFrameBase64();
+        final t1 = DateTime.now().millisecondsSinceEpoch;
+        await Future.delayed(const Duration(milliseconds: 900));
 
-      final frames = [f0, f1, f2].whereType<String>().toList();
-      if (frames.isEmpty) {
-        throw Exception("تعذر التقاط صورة من الكاميرا الأمامية.");
+        setState(() => challengeStatus = "🤖 جارٍ التحقق من الوجه بالذكاء الاصطناعي (3/3)...");
+        final f2 = await _captureFrameBase64();
+        final t2 = DateTime.now().millisecondsSinceEpoch;
+
+        frames = [f0, f1, f2].whereType<String>().toList();
+        if (frames.isEmpty) {
+          throw Exception("تعذر التقاط صورة من الكاميرا الأمامية.");
+        }
+        livenessProof = {
+          'actions_performed': actions,
+          'motion_timestamp_ms': [t0, t1, t2],
+          'liveness_score': 0.0,
+        };
+      } else {
+        setState(() => challengeStatus = "⏳ جارٍ إرسال وتأكيد بصمة الهاتف...");
       }
 
       // Include scanned entrance QR if still fresh (< 35s)
@@ -432,7 +507,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         validQr = scannedQrToken;
       }
 
-      // 4. Submit Punch to Server-Side AI Pipeline
+      // 4. Submit Punch to Server-Side Anti-Cheat Pipeline
       final punchRes = await http
           .post(
             Uri.parse('$serverUrl/api/v1/attendance/punch'),
@@ -443,13 +518,12 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               'nonce': nonce,
               'device_fingerprint': telemetry.deviceFingerprint,
               'device_token': deviceToken,
-              'face_snapshot': frames.last,
+              'auth_method': chosenMethod,
+              'device_biometric_verified': deviceBioVerified,
+              'device_biometric_type': deviceBioVerified ? 'native_local_auth' : null,
+              'face_snapshot': frames.isNotEmpty ? frames.last : null,
               'liveness_frames': frames,
-              'liveness_proof': {
-                'actions_performed': actions,
-                'motion_timestamp_ms': [t0, t1, t2],
-                'liveness_score': 0.0,
-              },
+              'liveness_proof': livenessProof,
               'latitude': telemetry.latitude,
               'longitude': telemetry.longitude,
               'gps_accuracy_meters': telemetry.accuracy,
@@ -468,15 +542,22 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
       });
 
       if (punchRes.statusCode == 200 && pData['success'] == true) {
-        final sim = ((pData['telemetry_details']?['face_similarity'] ?? 0) * 100).toStringAsFixed(1);
+        final rawSim = pData['telemetry_details']?['face_similarity'];
+        final simLine = rawSim != null ? "\nتطابق الوجه (AI): ${((rawSim as num) * 100).toStringAsFixed(1)}%" : "";
+        final methodAr = pData['telemetry_details']?['auth_method_ar'] ??
+            (chosenMethod == 'FINGERPRINT'
+                ? 'بصمة الهاتف'
+                : (chosenMethod == 'BOTH' ? 'الوجه + بصمة الهاتف' : 'بصمة الوجه'));
         final dist = pData['telemetry_details']?['distance_meters'] ?? '--';
         final mission = pData['telemetry_details']?['approved_mission'];
         final missionLine = mission != null ? "\n🚗 المأمورية: $mission" : "";
+        _loadMyAttendanceHistory();
         _showDialog(
           "✅ تم اعتماد ${punchType == 'CHECK_IN' ? 'الحضور' : 'الانصراف'}!",
-          "الموظف: ${pData['employee_name']}\nالفرع: ${pData['telemetry_details']?['branch'] ?? '--'}$missionLine\nالمسافة: $dist م\nتطابق الوجه (AI): $sim%",
+          "الموظف: ${pData['employee_name']}\nالفرع: ${pData['telemetry_details']?['branch'] ?? '--'}\nطريقة التحقق: $methodAr$missionLine\nالمسافة: $dist م$simLine",
         );
       } else {
+        _loadMyAttendanceHistory();
         _showDialog("❌ تم رفض البصمة", pData['rejection_reason'] ?? pData['detail'] ?? "فشل التحقق الأمني");
       }
     } catch (e) {
@@ -489,6 +570,203 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         });
       }
     }
+  }
+
+  // ==================== MY ATTENDANCE PUNCH HISTORY ====================
+  Future<void> _loadMyAttendanceHistory({String? monthOverride}) async {
+    if (!mounted) return;
+    final targetMonth = monthOverride ??
+        (historyMonth.isNotEmpty
+            ? historyMonth
+            : "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}");
+    setState(() {
+      isLoadingHistory = true;
+      historyMonth = targetMonth;
+    });
+    try {
+      final fp = await SecurityChecker.getDeviceFingerprint();
+      final tok = await SecurityChecker.getDeviceToken(employeeCode) ??
+          await SecurityChecker.getAnySavedDeviceToken();
+      if (tok == null || tok.isEmpty) {
+        if (mounted) setState(() => isLoadingHistory = false);
+        return;
+      }
+      final res = await http
+          .post(
+            Uri.parse('$serverUrl/api/v1/attendance/my-logs'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'device_fingerprint': fp,
+              'device_token': tok,
+              'month': targetMonth,
+              'limit': 120,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        setState(() {
+          historyMonth = data['month']?.toString() ?? targetMonth;
+          historySummary = Map<String, dynamic>.from(data['summary'] ?? {});
+          myAttendanceLogs = List<dynamic>.from(data['logs'] ?? []);
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => isLoadingHistory = false);
+    }
+  }
+
+  void _shiftHistoryMonth(int delta) {
+    final parts = historyMonth.split('-');
+    int y = DateTime.now().year;
+    int m = DateTime.now().month;
+    if (parts.length == 2) {
+      y = int.tryParse(parts[0]) ?? y;
+      m = int.tryParse(parts[1]) ?? m;
+    }
+    final nextDt = DateTime(y, m + delta, 1);
+    final nextStr = "${nextDt.year}-${nextDt.month.toString().padLeft(2, '0')}";
+    _loadMyAttendanceHistory(monthOverride: nextStr);
+  }
+
+  void _showPunchDetailSheet(Map<String, dynamic> log) {
+    final bool isApproved = log['status'] == 'APPROVED';
+    final String punchAr = log['punch_type_ar']?.toString() ?? (log['punch_type'] == 'CHECK_IN' ? 'حضور' : 'انصراف');
+    final String statusAr = log['status_ar']?.toString() ?? (isApproved ? 'معتمدة' : 'مرفوضة');
+    final String methodAr = log['auth_method_ar']?.toString() ?? (log['auth_method']?.toString() ?? 'بصمة الوجه');
+    final rawSim = log['face_similarity_score'];
+    final rawLive = log['liveness_score'];
+    final List<String> checks = [];
+    if (log['device_biometric_verified'] == true) checks.add('👆 بصمة الهاتف ✅');
+    if (rawSim != null) checks.add('👤 بصمة الوجه ✅');
+    if (log['office_ip_verified'] == true) checks.add('🌐 IP المكتب ✅');
+    if (log['wifi_bssid_verified'] == true) checks.add('📶 Wi-Fi ✅');
+    if (log['qr_verified'] == true) checks.add('📷 QR ✅');
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "تفاصيل بصمة $punchAr",
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isApproved ? const Color(0xFF10B981).withOpacity(0.18) : Colors.redAccent.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        isApproved ? "✅ $statusAr" : "❌ $statusAr",
+                        style: TextStyle(
+                          color: isApproved ? Colors.greenAccent : Colors.redAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(color: Colors.white12, height: 22),
+                _detailRow("التاريخ والوقت", "${log['local_date'] ?? '--'}  •  ${log['local_time'] ?? '--'}"),
+                _detailRow("الفرع / الموقع", log['branch_name']?.toString() ?? '--'),
+                _detailRow("طريقة التحقق", methodAr),
+                _detailRow(
+                  "المسافة عن الفرع",
+                  "${log['distance_to_branch_meters'] != null ? '${log['distance_to_branch_meters']} متر' : '--'} (GPS ±${log['gps_accuracy_meters'] ?? '--'}م)",
+                ),
+                if (log['auth_method'] != 'FINGERPRINT')
+                  _detailRow(
+                    "تطابق الوجه والحيوية",
+                    "تطابق: ${rawSim != null ? '${((rawSim as num) * 100).toStringAsFixed(1)}%' : '--'}  •  حيوية: ${rawLive != null ? '${((rawLive as num) * 100).toStringAsFixed(0)}%' : '--'}",
+                  ),
+                if (log['is_late'] == true)
+                  _detailRow("⏰ التأخير", "${log['late_minutes']} دقيقة", valueColor: Colors.amberAccent),
+                if (checks.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: checks
+                        .map((c) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.greenAccent.withOpacity(0.4)),
+                              ),
+                              child: Text(c, style: const TextStyle(color: Colors.greenAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                ],
+                if (log['rejection_reason'] != null && log['rejection_reason'].toString().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.redAccent.withOpacity(0.4)),
+                    ),
+                    child: Text(
+                      "سبب الرفض: ${log['rejection_reason']}",
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4338CA),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text("إغلاق", style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value, {Color valueColor = Colors.white}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 115,
+            child: Text("$label:", style: const TextStyle(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.bold)),
+          ),
+          Expanded(
+            child: Text(value, style: TextStyle(color: valueColor, fontSize: 12, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showDialog(String title, String message) {
@@ -1562,15 +1840,17 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                   ],
                 )
               : (_selectedTabIndex == 1 && isFaceEnrolled
-                  ? _buildTasksView()
+                  ? _buildHistoryView()
                   : (_selectedTabIndex == 2 && isFaceEnrolled
-                      ? _buildRequestsView()
-                      : Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(20),
-                            child: _buildPunchReadyView(),
-                          ),
-                        )))),
+                      ? _buildTasksView()
+                      : (_selectedTabIndex == 3 && isFaceEnrolled
+                          ? _buildRequestsView()
+                          : Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(20),
+                                child: _buildPunchReadyView(),
+                              ),
+                            ))))),
       bottomNavigationBar: showNavTabs
           ? NavigationBarTheme(
               data: NavigationBarThemeData(
@@ -1584,14 +1864,20 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                 selectedIndex: _selectedTabIndex,
                 onDestinationSelected: (idx) {
                   setState(() => _selectedTabIndex = idx);
-                  if (idx == 1) _loadMyTasks();
-                  if (idx == 2) _loadMyRequests();
+                  if (idx == 1) _loadMyAttendanceHistory();
+                  if (idx == 2) _loadMyTasks();
+                  if (idx == 3) _loadMyRequests();
                 },
                 destinations: [
                   const NavigationDestination(
                     icon: Icon(Icons.fingerprint, color: Colors.white70),
                     selectedIcon: Icon(Icons.fingerprint, color: Colors.white),
                     label: 'البصمة',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.history, color: Colors.white70),
+                    selectedIcon: Icon(Icons.history, color: Colors.white),
+                    label: 'سجلي',
                   ),
                   const NavigationDestination(
                     icon: Icon(Icons.task_alt, color: Colors.white70),
@@ -2548,6 +2834,253 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     );
   }
 
+  Widget _buildAuthChoiceBtn(String mode, String label) {
+    final bool active = selectedAuthMethod == mode;
+    return Expanded(
+      child: InkWell(
+        onTap: isProcessing ? null : () => setState(() => selectedAuthMethod = mode),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF4338CA) : const Color(0xFF0F172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: active ? Colors.cyanAccent.withOpacity(0.7) : Colors.white12),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: active ? Colors.white : Colors.white60,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryKpi(String label, String value, Color accent) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: accent.withOpacity(0.14),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withOpacity(0.4)),
+        ),
+        child: Column(
+          children: [
+            Text(value, style: TextStyle(color: accent, fontSize: 16, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryView() {
+    final daysPresent = historySummary['days_present'] ?? 0;
+    final workHours = historySummary['total_work_hours'] ?? 0;
+    final lateMins = historySummary['total_late_minutes'] ?? 0;
+    final approvedCnt = historySummary['approved_count'] ?? 0;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: RefreshIndicator(
+        onRefresh: () => _loadMyAttendanceHistory(),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E1B4B).withOpacity(0.75),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF4338CA)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.chevron_right, color: Colors.white),
+                    onPressed: () => _shiftHistoryMonth(-1),
+                    tooltip: "الشهر السابق",
+                  ),
+                  Column(
+                    children: [
+                      const Text("📊 سجل بصماتي", style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text(
+                        historyMonth.isEmpty ? "--" : historyMonth,
+                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left, color: Colors.white),
+                    onPressed: () => _shiftHistoryMonth(1),
+                    tooltip: "الشهر التالي",
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _buildHistoryKpi("أيام الحضور", "$daysPresent", Colors.greenAccent),
+                const SizedBox(width: 6),
+                _buildHistoryKpi("ساعات العمل", "$workHours", Colors.cyanAccent),
+                const SizedBox(width: 6),
+                _buildHistoryKpi("التأخير", "$lateMinsد", Colors.amberAccent),
+                const SizedBox(width: 6),
+                _buildHistoryKpi("البصمات", "$approvedCnt", Colors.purpleAccent),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (isLoadingHistory)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (myAttendanceLogs.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B).withOpacity(0.6),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: const Center(
+                  child: Text(
+                    "لا توجد بصمات مسجلة في هذا الشهر",
+                    style: TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              )
+            else
+              ...myAttendanceLogs.map((raw) {
+                final log = Map<String, dynamic>.from(raw as Map);
+                final bool isApproved = log['status'] == 'APPROVED';
+                final bool isCheckIn = log['punch_type'] == 'CHECK_IN';
+                final String method = (log['auth_method'] ?? 'FACE').toString();
+                final String methodIcon = method == 'FINGERPRINT' ? '👆' : (method == 'BOTH' ? '🔐' : '👤');
+                final String methodAr = log['auth_method_ar']?.toString() ?? method;
+                final bool isLate = log['is_late'] == true;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    onTap: () => _showPunchDetailSheet(log),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A).withOpacity(0.85),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isApproved ? Colors.white12 : Colors.redAccent.withOpacity(0.5),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isCheckIn ? Colors.green.withOpacity(0.2) : Colors.lightBlue.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      isCheckIn ? "🟢 حضور" : "🔴 انصراف",
+                                      style: TextStyle(
+                                        color: isCheckIn ? Colors.greenAccent : Colors.lightBlueAccent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isApproved ? Colors.teal.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      isApproved ? "✅ معتمدة" : "❌ مرفوضة",
+                                      style: TextStyle(
+                                        color: isApproved ? Colors.tealAccent : Colors.redAccent,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isLate) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        "⏰ ${log['late_minutes']}د",
+                                        style: const TextStyle(color: Colors.amberAccent, fontSize: 10, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              Text(
+                                log['local_time_short']?.toString() ?? log['local_time']?.toString() ?? '--',
+                                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  "🏢 ${log['branch_name'] ?? '--'}",
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                log['local_date']?.toString() ?? '--',
+                                style: const TextStyle(color: Colors.white54, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                          const Divider(color: Colors.white10, height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text("$methodIcon $methodAr", style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                              const Text("عرض التفاصيل ←", style: TextStyle(color: Colors.indigoAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPunchReadyView() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -2595,16 +3128,91 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             ),
           ),
 
-        Container(
-          width: 230,
-          height: 230,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: isFaceEnrolled ? const Color(0xFF6366F1) : const Color(0xFFF59E0B), width: 4),
+        if (isFaceEnrolled)
+          Container(
+            constraints: const BoxConstraints(maxWidth: 400),
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E1B4B).withOpacity(0.65),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF4338CA).withOpacity(0.7)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text("🔐 طريقة التحقق", style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
+                    Text(
+                      selectedAuthMethod == 'FINGERPRINT'
+                          ? "👆 بصمة الهاتف"
+                          : (selectedAuthMethod == 'BOTH' ? "🔐 الوجه + بصمة الهاتف" : "👤 بصمة الوجه"),
+                      style: const TextStyle(color: Colors.cyanAccent, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                if (punchAuthPolicy == 'ANY') ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _buildAuthChoiceBtn('FACE', '👤 الوجه'),
+                      const SizedBox(width: 6),
+                      _buildAuthChoiceBtn('FINGERPRINT', '👆 البصمة'),
+                      const SizedBox(width: 6),
+                      _buildAuthChoiceBtn('BOTH', '🔐 الاتنين'),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: isCameraInitialized ? CameraPreview(_controller!) : const Center(child: CircularProgressIndicator()),
-        ),
+
+        if (isFaceEnrolled && selectedAuthMethod == 'FINGERPRINT')
+          Container(
+            width: 215,
+            height: 215,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1E1B4B), Color(0xFF0F172A), Color(0xFF134E4A)],
+              ),
+              border: Border.all(color: Colors.tealAccent, width: 4),
+              boxShadow: [BoxShadow(color: Colors.tealAccent.withOpacity(0.25), blurRadius: 24)],
+            ),
+            padding: const EdgeInsets.all(20),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.fingerprint, size: 72, color: Colors.tealAccent),
+                SizedBox(height: 10),
+                Text(
+                  "بصمة الهاتف البيومترية",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  "اضغط حضور أو انصراف للتأكيد",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white60, fontSize: 10),
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
+            width: 230,
+            height: 230,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: isFaceEnrolled ? const Color(0xFF6366F1) : const Color(0xFFF59E0B), width: 4),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: isCameraInitialized ? CameraPreview(_controller!) : const Center(child: CircularProgressIndicator()),
+          ),
         const SizedBox(height: 14),
 
         Text(

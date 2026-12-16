@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
 from app.database import get_db
@@ -11,6 +11,7 @@ from app.schemas import (
     ChallengeRequest,
     ChallengeResponse,
     DeviceSessionRequest,
+    EmployeeAttendanceHistoryQuery,
     MobileEnrollRequest,
     PunchVerificationRequest,
     PunchVerificationResponse,
@@ -105,17 +106,32 @@ def _find_active_employee(db: Session, employee_code: str) -> Optional[Employee]
     )
 
 
+def _get_effective_punch_auth_mode(emp: Optional[Employee], cfg: dict) -> str:
+    raw = (emp.punch_auth_mode if (emp and emp.punch_auth_mode) else cfg.get("PUNCH_AUTH_MODE", "FACE")) or "FACE"
+    mode = str(raw).strip().upper()
+    return mode if mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else "FACE"
+
+
+AUTH_METHOD_LABELS_AR = {
+    "FACE": "بصمة الوجه",
+    "FINGERPRINT": "بصمة الهاتف",
+    "BOTH": "الوجه + بصمة الهاتف",
+}
+
+
 @router.get("/app-config")
 def get_public_app_config(db: Session = Depends(get_db)):
     """Safe public metadata for the PWA & Flutter apps (no sensitive data)."""
     branches = db.query(Branch).filter(Branch.is_active == True).all()
     any_qr_required = any(b.require_qr_code for b in branches)
+    cfg = get_runtime_settings(db)
     return {
         "company_name": settings.COMPANY_NAME,
         "android_apk_url": settings.ANDROID_APK_URL,
         "android_latest_version": settings.ANDROID_LATEST_VERSION,
         "qr_enabled": any_qr_required or len(branches) > 0,
         "qr_required": any_qr_required,
+        "punch_auth_mode": _get_effective_punch_auth_mode(None, cfg),
         "server_time_utc": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -214,6 +230,7 @@ def resolve_bound_device_session(payload: DeviceSessionRequest, db: Session = De
         "team_pending_count": team_pending,
         "is_face_enrolled": emp.is_face_enrolled,
         "is_device_bound": True,
+        "punch_auth_mode": _get_effective_punch_auth_mode(emp, cfg),
         "requires_activation_code": not emp.is_face_enrolled,
         "last_punch_today": last_punch.punch_type if last_punch else None,
         "active_mission_today": (
@@ -269,6 +286,7 @@ def get_employee_enrollment_status(employee_code: str, db: Session = Depends(get
         "team_pending_count": team_pending,
         "is_face_enrolled": emp.is_face_enrolled,
         "is_device_bound": bool(emp.bound_device_id),
+        "punch_auth_mode": _get_effective_punch_auth_mode(emp, cfg),
         "requires_activation_code": not emp.is_face_enrolled,
         "last_punch_today": last_punch.punch_type if last_punch else None,
         "active_mission_today": (
@@ -519,25 +537,83 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
     primary_raw_snapshot = payload.face_snapshot or (payload.liveness_frames[-1] if payload.liveness_frames else None)
     saved_snapshot_url = save_snapshot_from_base64(primary_raw_snapshot, prefix="punch")
 
-    # Layer 3: Server-Side AI Biometric & Liveness Verification
-    bio_ok, bio_err, similarity, liveness_score = BiometricVerifier.verify_liveness_and_face(
-        db=db,
-        employee=employee,
-        nonce=payload.nonce,
-        captured_embedding=payload.face_embedding,
-        liveness_proof=payload.liveness_proof,
-        face_snapshot=payload.face_snapshot,
-        liveness_frames=payload.liveness_frames,
-    )
+    # Layer 3: Biometric Verification (Supports FACE | FINGERPRINT | BOTH based on System / Employee policy)
+    effective_mode = _get_effective_punch_auth_mode(employee, cfg)
+    req_method = (payload.auth_method or "FACE").strip().upper()
+    device_bio_ok = bool(payload.device_biometric_verified)
+
+    policy_err = None
+    if effective_mode == "FACE" and req_method not in ("FACE", "BOTH"):
+        policy_err = "AUTH_MODE_POLICY: النظام يتطلب التحقق ببصمة الوجه."
+    elif effective_mode == "FINGERPRINT" and req_method not in ("FINGERPRINT", "BOTH"):
+        policy_err = "AUTH_MODE_POLICY: النظام يتطلب التحقق ببصمة الهاتف (الإصبع / Face ID)."
+    elif effective_mode == "BOTH" and req_method != "BOTH":
+        policy_err = "AUTH_MODE_POLICY: النظام يتطلب التحقق بالوجه وبصمة الهاتف معاً."
+
+    if not policy_err and req_method in ("FINGERPRINT", "BOTH") and not device_bio_ok:
+        policy_err = "DEVICE_BIOMETRIC_REQUIRED: لم يتم تأكيد بصمة الهاتف (الإصبع / Face ID) بنجاح."
+
+    if policy_err:
+        db.add(
+            AttendanceLog(
+                employee_id=employee.id,
+                device_id=device.id,
+                punch_type=payload.punch_type,
+                server_timestamp=server_time,
+                client_timestamp=payload.client_timestamp,
+                status="REJECTED",
+                rejection_reason=policy_err,
+                latitude=payload.latitude,
+                longitude=payload.longitude,
+                gps_accuracy_meters=payload.gps_accuracy_meters,
+                is_mock_location_detected=payload.is_mock_location,
+                auth_method=req_method,
+                device_biometric_verified=device_bio_ok,
+                face_snapshot=saved_snapshot_url,
+                client_ip=client_ip,
+            )
+        )
+        db.commit()
+        return PunchVerificationResponse(
+            success=False,
+            status="REJECTED",
+            server_timestamp=server_time,
+            message=policy_err,
+            rejection_reason=policy_err,
+            telemetry_details={"auth_method": req_method, "required_mode": effective_mode},
+        )
+
+    if req_method == "FINGERPRINT":
+        # Fingerprint-only mode: still strictly enforce single-use anti-replay nonce!
+        bio_ok, bio_err = BiometricVerifier.consume_nonce_only(db=db, employee=employee, nonce=payload.nonce)
+        similarity, liveness_score = None, None
+    else:
+        if payload.liveness_proof is None:
+            bio_ok, bio_err, similarity, liveness_score = (
+                False,
+                "LIVENESS_PROOF_MISSING: بيانات التحقق من حيوية الوجه مطلوبة.",
+                0.0,
+                0.0,
+            )
+        else:
+            bio_ok, bio_err, similarity, liveness_score = BiometricVerifier.verify_liveness_and_face(
+                db=db,
+                employee=employee,
+                nonce=payload.nonce,
+                captured_embedding=payload.face_embedding,
+                liveness_proof=payload.liveness_proof,
+                face_snapshot=payload.face_snapshot,
+                liveness_frames=payload.liveness_frames,
+            )
 
     if not bio_ok:
         db.add(
             FraudAlert(
                 employee_id=employee.id,
                 device_id=device.id,
-                alert_type="FACE_SPOOF_OR_MISMATCH",
+                alert_type="FACE_SPOOF_OR_MISMATCH" if req_method != "FINGERPRINT" else "BIOMETRIC_NONCE_FAILURE",
                 severity="CRITICAL" if any(k in (bio_err or "") for k in ("SPOOF", "LIVENESS", "SWAP", "REPLAY")) else "HIGH",
-                details={"error": bio_err, "similarity": similarity, "liveness": liveness_score},
+                details={"error": bio_err, "auth_method": req_method, "similarity": similarity, "liveness": liveness_score},
                 client_ip=client_ip,
             )
         )
@@ -554,6 +630,8 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                 longitude=payload.longitude,
                 gps_accuracy_meters=payload.gps_accuracy_meters,
                 is_mock_location_detected=payload.is_mock_location,
+                auth_method=req_method,
+                device_biometric_verified=device_bio_ok,
                 face_similarity_score=similarity,
                 liveness_score=liveness_score,
                 face_snapshot=saved_snapshot_url,
@@ -565,9 +643,9 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
             success=False,
             status="REJECTED",
             server_timestamp=server_time,
-            message="فشل التحقق البيومتري من الوجه والحيوية.",
+            message="فشل التحقق البيومتري." if req_method == "FINGERPRINT" else "فشل التحقق البيومتري من الوجه والحيوية.",
             rejection_reason=bio_err,
-            telemetry_details={"similarity": similarity, "liveness_score": liveness_score},
+            telemetry_details={"auth_method": req_method, "similarity": similarity, "liveness_score": liveness_score},
         )
 
     # Layer 4 & 5: Geo & Physical Anchors (GPS + Office IP / Rotating QR / Wi-Fi BSSID / BLE Beacon)
@@ -702,6 +780,8 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                 gps_accuracy_meters=payload.gps_accuracy_meters,
                 distance_to_branch_meters=distance_m,
                 is_mock_location_detected=payload.is_mock_location,
+                auth_method=req_method,
+                device_biometric_verified=device_bio_ok,
                 face_similarity_score=similarity,
                 liveness_score=liveness_score,
                 face_snapshot=saved_snapshot_url,
@@ -751,10 +831,12 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
         beacon_verified=flags["beacon_matched"],
         office_ip_verified=flags["office_ip_matched"],
         qr_verified=flags["qr_matched"],
+        auth_method=req_method,
+        device_biometric_verified=device_bio_ok,
         face_similarity_score=similarity,
         liveness_score=liveness_score,
         face_snapshot=saved_snapshot_url,
-        active_liveness_verified=True,
+        active_liveness_verified=(req_method in ("FACE", "BOTH")),
         device_integrity_verified=True,
         client_ip=client_ip,
     )
@@ -780,6 +862,9 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
         telemetry_details={
             "branch": target_branch.name if target_branch else "مأمورية خارجية",
             "distance_meters": distance_m,
+            "auth_method": req_method,
+            "auth_method_ar": AUTH_METHOD_LABELS_AR.get(req_method, req_method),
+            "device_biometric_verified": device_bio_ok,
             "face_similarity": similarity,
             "liveness_score": liveness_score,
             "wifi_verified": flags["wifi_matched"],
@@ -789,3 +874,166 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
             "mission_waived_geofence": mission_waived,
         },
     )
+
+
+@router.post(
+    "/my-logs",
+    dependencies=[Depends(limit_requests("my_attendance_logs", max_requests=60, window_seconds=60))],
+)
+def get_my_attendance_logs(payload: EmployeeAttendanceHistoryQuery, db: Session = Depends(get_db)):
+    """
+    Returns the authenticated employee's own attendance punch history, monthly summary,
+    and rich per-punch details (time, branch, distance, auth method, face score, status, rejection reason).
+    """
+    import secrets
+
+    device = db.query(Device).filter(Device.device_fingerprint == payload.device_fingerprint.strip()).first()
+    if not device:
+        raise HTTPException(status_code=404, detail="الجهاز غير مسجل بعد.")
+    if device.is_blocked or not device.is_trusted:
+        raise HTTPException(status_code=403, detail="هذا الهاتف غير مصرح له بالوصول.")
+    if device.device_token_hash:
+        if not payload.device_token or not secrets.compare_digest(
+            hash_secret_token(payload.device_token), device.device_token_hash
+        ):
+            raise HTTPException(status_code=403, detail="مفتاح توثيق الجهاز غير صالح.")
+
+    emp = (
+        db.query(Employee)
+        .filter(Employee.bound_device_id == device.id, Employee.is_active == True)
+        .first()
+    )
+    if not emp:
+        raise HTTPException(status_code=404, detail="هذا الهاتف غير مربوط بأي موظف نشط حالياً.")
+
+    cfg = get_runtime_settings(db)
+    tz_offset = int(cfg.get("TIMEZONE_OFFSET_HOURS", 2))
+    work_start_str = str(cfg.get("WORK_START_TIME", "09:00"))
+    late_grace = int(cfg.get("LATE_GRACE_MINUTES", 15))
+    try:
+        ws_h, ws_m = [int(x) for x in work_start_str.split(":")]
+    except Exception:
+        ws_h, ws_m = 9, 0
+    late_cutoff_mins = ws_h * 60 + ws_m + late_grace
+
+    now_local = datetime.now(timezone.utc) + timedelta(hours=tz_offset)
+    target_month = payload.month or now_local.strftime("%Y-%m")
+    year, mon = [int(x) for x in target_month.split("-")]
+    month_start_local = datetime(year, mon, 1, 0, 0, 0, tzinfo=timezone.utc)
+    if mon == 12:
+        month_end_local = datetime(year + 1, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+    else:
+        month_end_local = datetime(year, mon + 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+
+    start_utc = (month_start_local - timedelta(hours=tz_offset)).replace(tzinfo=None)
+    end_utc = (month_end_local - timedelta(hours=tz_offset)).replace(tzinfo=None)
+
+    rows = (
+        db.query(AttendanceLog)
+        .options(joinedload(AttendanceLog.branch))
+        .filter(
+            AttendanceLog.employee_id == emp.id,
+            AttendanceLog.server_timestamp >= start_utc,
+            AttendanceLog.server_timestamp < end_utc,
+        )
+        .order_by(AttendanceLog.server_timestamp.desc())
+        .limit(payload.limit)
+        .all()
+    )
+
+    # Compute daily stats (first approved CHECK_IN & last approved CHECK_OUT per local date)
+    day_checkins: dict[str, datetime] = {}
+    day_checkouts: dict[str, datetime] = {}
+    for log in rows:
+        if log.status != "APPROVED":
+            continue
+        ts_utc = log.server_timestamp.replace(tzinfo=timezone.utc) if log.server_timestamp.tzinfo is None else log.server_timestamp
+        ts_loc = ts_utc + timedelta(hours=tz_offset)
+        d_str = ts_loc.strftime("%Y-%m-%d")
+        if log.punch_type == "CHECK_IN":
+            if d_str not in day_checkins or ts_loc < day_checkins[d_str]:
+                day_checkins[d_str] = ts_loc
+        elif log.punch_type == "CHECK_OUT":
+            if d_str not in day_checkouts or ts_loc > day_checkouts[d_str]:
+                day_checkouts[d_str] = ts_loc
+
+    total_work_minutes = 0.0
+    total_late_minutes = 0
+    late_days = 0
+    for d_str, cin in day_checkins.items():
+        cin_mins = cin.hour * 60 + cin.minute
+        if cin_mins > late_cutoff_mins:
+            late_days += 1
+            total_late_minutes += cin_mins - (ws_h * 60 + ws_m)
+        if d_str in day_checkouts and day_checkouts[d_str] > cin:
+            total_work_minutes += (day_checkouts[d_str] - cin).total_seconds() / 60.0
+
+    serialized = []
+    approved_count = 0
+    rejected_count = 0
+    for log in rows:
+        if log.status == "APPROVED":
+            approved_count += 1
+        else:
+            rejected_count += 1
+        ts_utc = log.server_timestamp.replace(tzinfo=timezone.utc) if log.server_timestamp.tzinfo is None else log.server_timestamp
+        ts_loc = ts_utc + timedelta(hours=tz_offset)
+        d_str = ts_loc.strftime("%Y-%m-%d")
+        is_late = False
+        late_mins = 0
+        if log.status == "APPROVED" and log.punch_type == "CHECK_IN" and day_checkins.get(d_str) == ts_loc:
+            cin_mins = ts_loc.hour * 60 + ts_loc.minute
+            if cin_mins > late_cutoff_mins:
+                is_late = True
+                late_mins = cin_mins - (ws_h * 60 + ws_m)
+
+        method = (log.auth_method or "FACE").upper()
+        serialized.append({
+            "id": log.id,
+            "punch_type": log.punch_type,
+            "punch_type_ar": "حضور" if log.punch_type == "CHECK_IN" else "انصراف",
+            "status": log.status,
+            "status_ar": "معتمدة" if log.status == "APPROVED" else "مرفوضة",
+            "rejection_reason": log.rejection_reason,
+            "local_date": d_str,
+            "local_time": ts_loc.strftime("%H:%M:%S"),
+            "local_time_short": ts_loc.strftime("%I:%M %p"),
+            "server_timestamp": ts_utc.isoformat(),
+            "branch_name": log.branch.name if log.branch else "خارج الفرع / مأمورية",
+            "auth_method": method,
+            "auth_method_ar": AUTH_METHOD_LABELS_AR.get(method, method),
+            "device_biometric_verified": bool(log.device_biometric_verified),
+            "face_similarity_score": round(float(log.face_similarity_score), 4) if log.face_similarity_score is not None else None,
+            "liveness_score": round(float(log.liveness_score), 4) if log.liveness_score is not None else None,
+            "distance_to_branch_meters": round(float(log.distance_to_branch_meters), 1) if log.distance_to_branch_meters is not None else None,
+            "gps_accuracy_meters": round(float(log.gps_accuracy_meters), 1) if log.gps_accuracy_meters is not None else None,
+            "latitude": log.latitude,
+            "longitude": log.longitude,
+            "wifi_bssid_verified": bool(log.wifi_bssid_verified),
+            "office_ip_verified": bool(log.office_ip_verified),
+            "qr_verified": bool(log.qr_verified),
+            "beacon_verified": bool(log.beacon_verified),
+            "is_late": is_late,
+            "late_minutes": late_mins,
+        })
+
+    return {
+        "month": target_month,
+        "today_date": now_local.strftime("%Y-%m-%d"),
+        "employee": {
+            "employee_code": emp.employee_code,
+            "full_name": emp.full_name,
+            "department": emp.department or "العام",
+            "punch_auth_mode": _get_effective_punch_auth_mode(emp, cfg),
+        },
+        "summary": {
+            "total_punches": len(serialized),
+            "approved_count": approved_count,
+            "rejected_count": rejected_count,
+            "days_present": len(day_checkins),
+            "total_work_hours": round(total_work_minutes / 60.0, 2),
+            "late_days": late_days,
+            "total_late_minutes": int(total_late_minutes),
+        },
+        "logs": serialized,
+    }

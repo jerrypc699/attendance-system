@@ -93,6 +93,8 @@ class Employee(Base):
     face_model_version = Column(String(40), nullable=True)  # e.g. 'sface_2021dec'
     face_reference_photo = Column(String(255), nullable=True)
     is_face_enrolled = Column(Boolean, default=False)
+    # Optional per-employee punch verification override: None (system default) | 'FACE' | 'FINGERPRINT' | 'BOTH' | 'ANY'
+    punch_auth_mode = Column(String(20), nullable=True)
 
     # HR-issued single-use activation code for secure first-time onboarding
     enrollment_token_hash = Column(String(128), nullable=True)
@@ -175,6 +177,8 @@ class AttendanceLog(Base):
     qr_verified = Column(Boolean, default=False)
 
     # Biometrics & Liveness
+    auth_method = Column(String(20), default="FACE", nullable=True)  # 'FACE' | 'FINGERPRINT' | 'BOTH'
+    device_biometric_verified = Column(Boolean, default=False)
     face_similarity_score = Column(Float, nullable=True)
     liveness_score = Column(Float, nullable=True)
     active_liveness_verified = Column(Boolean, default=False)

@@ -185,6 +185,7 @@ def create_branch(payload: BranchCreate, db: Session = Depends(get_db)):
             existing.performance_rating = round(float(payload.performance_rating), 4)
             existing.daily_allowance = round(float(payload.daily_allowance), 2)
             existing.monthly_allowance = round(float(payload.monthly_allowance), 2)
+            existing.punch_auth_mode = payload.punch_auth_mode if payload.punch_auth_mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else None
             existing.is_active = True
             db.commit()
             db.refresh(existing)
@@ -359,6 +360,7 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
             existing.performance_rating = round(float(payload.performance_rating), 4)
             existing.daily_allowance = round(float(payload.daily_allowance), 2)
             existing.monthly_allowance = round(float(payload.monthly_allowance), 2)
+            existing.punch_auth_mode = payload.punch_auth_mode if payload.punch_auth_mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else None
             existing.is_active = True
             existing.is_face_enrolled = False
             existing.face_embedding = None
@@ -412,6 +414,7 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
         performance_rating=round(float(payload.performance_rating), 4),
         daily_allowance=round(float(payload.daily_allowance), 2),
         monthly_allowance=round(float(payload.monthly_allowance), 2),
+        punch_auth_mode=payload.punch_auth_mode if payload.punch_auth_mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else None,
         enrollment_token_hash=code_hash,
         enrollment_token_expires_at=expires_at,
         is_active=True,
@@ -540,6 +543,7 @@ def list_employees(
                 "bound_device_os": f"{e.bound_device.os_name} {e.bound_device.os_version}" if e.bound_device else None,
                 "is_face_enrolled": e.is_face_enrolled,
                 "face_model_version": e.face_model_version,
+                "punch_auth_mode": e.punch_auth_mode,
                 "is_active": e.is_active,
                 "annual_leave_balance": round(float(e.annual_leave_balance if e.annual_leave_balance is not None else 21.0), 1),
                 "casual_leave_balance": round(float(e.casual_leave_balance if e.casual_leave_balance is not None else 6.0), 1),
@@ -627,6 +631,9 @@ def update_employee(employee_id: str, payload: EmployeeUpdate, db: Session = Dep
         emp.daily_allowance = round(float(updates["daily_allowance"]), 2)
     if "monthly_allowance" in updates and updates["monthly_allowance"] is not None:
         emp.monthly_allowance = round(float(updates["monthly_allowance"]), 2)
+    if "punch_auth_mode" in updates:
+        raw_mode = (updates["punch_auth_mode"] or "").strip().upper()
+        emp.punch_auth_mode = raw_mode if raw_mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else None
     db.commit()
     db.refresh(emp)
     return {
@@ -637,6 +644,7 @@ def update_employee(employee_id: str, payload: EmployeeUpdate, db: Session = Dep
         "branch_id": emp.branch_id,
         "allowed_branch_ids": emp.allowed_branch_ids or [],
         "manager_id": emp.manager_id,
+        "punch_auth_mode": emp.punch_auth_mode,
         "annual_leave_balance": emp.annual_leave_balance,
         "casual_leave_balance": emp.casual_leave_balance,
         "sick_leave_balance": emp.sick_leave_balance,
@@ -992,6 +1000,8 @@ def get_attendance_logs(
                 "status": l.status,
                 "rejection_reason": l.rejection_reason,
                 "distance_to_branch_meters": l.distance_to_branch_meters,
+                "auth_method": l.auth_method or "FACE",
+                "device_biometric_verified": bool(l.device_biometric_verified),
                 "face_similarity_score": l.face_similarity_score,
                 "liveness_score": l.liveness_score,
                 "face_snapshot": l.face_snapshot,

@@ -84,11 +84,20 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+              <uses-permission android:name="android.permission.USE_FINGERPRINT" />
           """
           if "android.permission.CAMERA" not in txt:
               txt = txt.replace("<application", perms + "    <application", 1)
           txt = re.sub(r'android:label="[^"]*"', 'android:label="ولاء للحضور"', txt)
           manifest.write_text(txt, encoding="utf-8")
+
+          # local_auth on Android requires MainActivity to extend FlutterFragmentActivity
+          for ma in Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
+              ma_txt = ma.read_text(encoding="utf-8")
+              ma_txt = ma_txt.replace("io.flutter.embedding.android.FlutterActivity", "io.flutter.embedding.android.FlutterFragmentActivity")
+              ma_txt = ma_txt.replace("FlutterActivity()", "FlutterFragmentActivity()")
+              ma.write_text(ma_txt, encoding="utf-8")
 
           has_ks = os.environ.get("HAS_KEYSTORE") == "true"
 
@@ -215,6 +224,7 @@ jobs:
           data["NSCameraUsageDescription"] = "يحتاج التطبيق إلى الكاميرا الأمامية للتحقق من بصمة الوجه والحيوية ومسح كود QR المدخل."
           data["NSLocationWhenInUseUsageDescription"] = "يحتاج التطبيق إلى موقعك الجغرافي للتأكد من تواجدك داخل نطاق مقر الشركة عند تسجيل الحضور."
           data["NSLocationAlwaysAndWhenInUseUsageDescription"] = "يحتاج التطبيق إلى موقعك الجغرافي لتأكيد التواجد داخل مقر الشركة."
+          data["NSFaceIDUsageDescription"] = "يحتاج التطبيق إلى Face ID أو بصمة الإصبع لتأكيد هويتك عند تسجيل الحضور والانصراف."
           with plist_path.open("wb") as f:
               plistlib.dump(data, f)
 

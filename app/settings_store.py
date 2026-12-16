@@ -17,6 +17,7 @@ DEFAULT_RUNTIME_SETTINGS: Dict[str, Any] = {
     "TIMEZONE_OFFSET_HOURS": 2,
     "WORK_START_TIME": "09:00",
     "LATE_GRACE_MINUTES": 15,
+    "PUNCH_AUTH_MODE": "FACE",  # 'FACE' | 'FINGERPRINT' | 'BOTH' | 'ANY'
 }
 
 
@@ -51,6 +52,7 @@ def update_runtime_settings(db: Session, updates: Dict[str, Any]) -> Dict[str, A
         "TIMEZONE_OFFSET_HOURS": int,
         "WORK_START_TIME": str,
         "LATE_GRACE_MINUTES": int,
+        "PUNCH_AUTH_MODE": lambda v: str(v).strip().upper() if str(v).strip().upper() in ("FACE", "FINGERPRINT", "BOTH", "ANY") else "FACE",
     }
     for key, raw_val in updates.items():
         if key not in type_casters:

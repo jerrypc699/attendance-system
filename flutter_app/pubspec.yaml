@@ -17,6 +17,7 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   network_info_plus: ^6.1.0
   mobile_scanner: ^6.0.2
+  local_auth: ^2.3.0
 
 dev_dependencies:
   flutter_test:

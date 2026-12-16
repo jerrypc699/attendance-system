@@ -1051,6 +1051,17 @@
                                     class="w-full p-2.5 rounded-xl border border-slate-300">
                             </div>
                         </div>
+                        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-1.5">
+                            <label class="block font-bold text-indigo-900">🔐 طريقة التحقق عند تسجيل الحضور والانصراف (الافتراضي لجميع الموظفين)</label>
+                            <select id="set-punch-auth-mode"
+                                class="w-full p-2.5 rounded-xl border border-indigo-300 bg-white font-bold text-slate-800">
+                                <option value="FACE">👤 بصمة الوجه والحيوية فقط (الافتراضي)</option>
+                                <option value="FINGERPRINT">👆 بصمة الهاتف فقط (بصمة الإصبع / Face ID)</option>
+                                <option value="BOTH">🔐 الاتنين مع بعض (بصمة الهاتف + بصمة الوجه — أعلى أمان)</option>
+                                <option value="ANY">✨ اختياري للموظف (يختار بين بصمة الهاتف أو الوجه أو الاتنين)</option>
+                            </select>
+                            <p class="text-[11px] text-indigo-700/80">يمكنك أيضاً تخصيص طريقة مختلفة لموظف محدد من شاشة تعديل الموظف.</p>
+                        </div>
                         <div class="space-y-2.5 pt-2 border-t">
                             <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
                                 <input id="set-req-ai" type="checkbox" class="w-4 h-4 accent-indigo-600">
@@ -1134,6 +1145,17 @@
                     <select id="e-manager-id"
                         class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
                         <option value="">— بدون مدير مباشر (الإدارة العليا مباشرة) —</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">🔐 طريقة تسجيل الحضور للموظف (اختياري)</label>
+                    <select id="e-punch-auth-mode"
+                        class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
+                        <option value="">— حسب إعدادات النظام العامة —</option>
+                        <option value="FACE">👤 بصمة الوجه فقط</option>
+                        <option value="FINGERPRINT">👆 بصمة الهاتف (الإصبع / Face ID) فقط</option>
+                        <option value="BOTH">🔐 الاتنين مع بعض (بصمة الهاتف + الوجه)</option>
+                        <option value="ANY">✨ اختياري للموظف (بصمة الهاتف أو الوجه أو الاتنين)</option>
                     </select>
                 </div>
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
@@ -2492,6 +2514,9 @@
 
             fBody.innerHTML = list.length ? list.map(l => {
                 const anchors = [];
+                if (l.auth_method === 'FINGERPRINT') anchors.push('👆بصمة');
+                else if (l.auth_method === 'BOTH') anchors.push('🔐وجه+بصمة');
+                else anchors.push('👤وجه');
                 if (l.office_ip_verified) anchors.push('IP✅');
                 if (l.qr_verified) anchors.push('QR✅');
                 if (l.wifi_bssid_verified) anchors.push('WiFi✅');
@@ -2556,6 +2581,8 @@
             document.getElementById('set-work-start').value = s.WORK_START_TIME || '09:00';
             document.getElementById('set-late-grace').value = s.LATE_GRACE_MINUTES ?? 15;
             document.getElementById('set-tz-offset').value = s.TIMEZONE_OFFSET_HOURS ?? 2;
+            const authModeEl = document.getElementById('set-punch-auth-mode');
+            if (authModeEl) authModeEl.value = s.PUNCH_AUTH_MODE || 'FACE';
             document.getElementById('set-req-ai').checked = !!s.REQUIRE_SERVER_FACE_AI;
             document.getElementById('set-req-anchor').checked = !!s.REQUIRE_WIFI_OR_BEACON;
             document.getElementById('set-dup-guard').checked = !!s.PREVENT_DUPLICATE_PUNCH;
@@ -2594,6 +2621,8 @@
                     : (emp.branch_id ? [emp.branch_id] : [])
             );
             populateManagerSelect(emp.id, emp.manager_id || '');
+            const empAuthEl = document.getElementById('e-punch-auth-mode');
+            if (empAuthEl) empAuthEl.value = emp.punch_auth_mode || '';
             document.getElementById('e-bal-annual').value = emp.annual_leave_balance ?? 21;
             document.getElementById('e-bal-casual').value = emp.casual_leave_balance ?? 6;
             document.getElementById('e-bal-sick').value = emp.sick_leave_balance ?? 15;
@@ -2625,7 +2654,8 @@
                 base_salary: parseFloat(document.getElementById('e-base-salary').value) || 0,
                 performance_rating: Math.round(((parseFloat(document.getElementById('e-perf-rating').value) || 0) / 100) * 10000) / 10000,
                 daily_allowance: parseFloat(document.getElementById('e-daily-allowance').value) || 0,
-                monthly_allowance: parseFloat(document.getElementById('e-monthly-allowance').value) || 0
+                monthly_allowance: parseFloat(document.getElementById('e-monthly-allowance').value) || 0,
+                punch_auth_mode: (document.getElementById('e-punch-auth-mode')?.value || '') || (isEdit ? '' : null)
             };
             const res = await apiFetch(url, {
                 method,
@@ -3238,6 +3268,7 @@
                 WORK_START_TIME: document.getElementById('set-work-start').value || '09:00',
                 LATE_GRACE_MINUTES: parseInt(document.getElementById('set-late-grace').value) || 0,
                 TIMEZONE_OFFSET_HOURS: parseInt(document.getElementById('set-tz-offset').value) || 2,
+                PUNCH_AUTH_MODE: document.getElementById('set-punch-auth-mode')?.value || 'FACE',
                 REQUIRE_SERVER_FACE_AI: document.getElementById('set-req-ai').checked,
                 REQUIRE_WIFI_OR_BEACON: document.getElementById('set-req-anchor').checked,
                 PREVENT_DUPLICATE_PUNCH: document.getElementById('set-dup-guard').checked
