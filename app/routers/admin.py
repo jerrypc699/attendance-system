@@ -542,6 +542,7 @@ def list_employees(
                 "bound_device_model": e.bound_device.device_model if e.bound_device else None,
                 "bound_device_os": f"{e.bound_device.os_name} {e.bound_device.os_version}" if e.bound_device else None,
                 "is_face_enrolled": e.is_face_enrolled,
+                "is_activated": bool(e.is_face_enrolled or (e.bound_device_id and not e.enrollment_token_hash)),
                 "face_model_version": e.face_model_version,
                 "punch_auth_mode": e.punch_auth_mode,
                 "is_active": e.is_active,

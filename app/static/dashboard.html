@@ -2180,8 +2180,10 @@
                     <td class="py-3 px-4 align-middle">
                         <div class="space-y-1">
                             ${e.is_face_enrolled
-                        ? `<span class="inline-block bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">مسجلة ✅</span>`
-                        : '<span class="inline-block bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">بانتظار التفعيل ⚠️</span>'}
+                        ? `<span class="inline-block bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">مسجلة (وجه) ✅</span>`
+                        : (e.is_activated
+                            ? `<span class="inline-block bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">مفعّل (بدون كاميرا) 👆</span>`
+                            : '<span class="inline-block bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px] whitespace-nowrap">بانتظار التفعيل ⚠️</span>')}
                             <div class="text-[10px]">
                                 ${e.bound_device_id ? `<span class="text-indigo-700 font-bold">📱 ${escapeHtml(e.bound_device_model || 'مربوط')}</span>` : '<span class="text-slate-400">غير مربوط</span>'}
                             </div>
@@ -2191,7 +2193,7 @@
                         <div class="grid grid-cols-2 gap-1.5 w-[152px] mx-auto">
                             <button onclick="openEditEmployee('${escapeHtml(e.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-slate-200 whitespace-nowrap">✏️ تعديل</button>
                             <button onclick="openMonthlyPerfModal('${escapeHtml(e.id)}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 px-2 py-1 rounded-lg font-bold text-[10px] border border-amber-200 whitespace-nowrap">⭐ تقييم</button>
-                            ${!e.is_face_enrolled
+                            ${!(e.is_face_enrolled || e.is_activated)
                         ? `<button onclick="genActivationCode('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-indigo-200 whitespace-nowrap">🔑 تفعيل</button>`
                         : `<button onclick="resetEmployeeFace('${escapeHtml(e.employee_code)}', '${escapeHtml(e.full_name)}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-sky-200 whitespace-nowrap">🔄 إعادة</button>`}
                             <button onclick="deleteEmployee('${escapeHtml(e.id)}', '${escapeHtml(e.full_name)}', '${escapeHtml(e.employee_code)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px] border border-rose-200 whitespace-nowrap">🗑️ حذف</button>

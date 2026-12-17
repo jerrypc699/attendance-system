@@ -395,9 +395,13 @@
                     <input type="text" id="activation-code-input" placeholder="مثال: ACT-7X9K2M"
                         class="w-full bg-slate-950 border border-amber-600/60 rounded-xl px-3 py-2.5 text-center font-mono font-bold text-sm uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
                 </div>
-                <button onclick="submitFirstTimeEnrollment()" id="btn-enroll"
+                <button onclick="submitFirstTimeEnrollment(false)" id="btn-enroll"
                     class="w-full bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white font-black py-3.5 rounded-2xl text-xs shadow-xl flex items-center justify-center gap-2 active:scale-95 transition">
                     <span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>
+                </button>
+                <button type="button" onclick="submitFirstTimeEnrollment(true)" id="btn-enroll-no-cam"
+                    class="w-full bg-slate-800/80 hover:bg-slate-700/80 border border-teal-500/40 text-teal-300 font-bold py-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition">
+                    <span>👆</span><span>الهاتف بدون كاميرا؟ تفعيل تلقائي بوضع البصمة / الجهاز</span>
                 </button>
             </div>
 
@@ -962,22 +966,55 @@
             );
         }
 
+        let deviceHasCamera = true;
+        let cameraCheckDone = false;
+
+        async function detectDeviceHasCamera() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    deviceHasCamera = false;
+                    cameraCheckDone = true;
+                    return false;
+                }
+                if (navigator.mediaDevices.enumerateDevices) {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    deviceHasCamera = videoInputs.length > 0;
+                    cameraCheckDone = true;
+                    return deviceHasCamera;
+                }
+            } catch (_) {
+                // Ignore enumeration error; startCamera() will determine availability
+            }
+            cameraCheckDone = true;
+            return deviceHasCamera;
+        }
+
         // Front Camera
         async function startCamera() {
             const video = document.getElementById('webcam');
             const fallback = document.getElementById('cam-fallback');
             if (videoStream && video && video.srcObject) return true;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                deviceHasCamera = false;
+                if (fallback) fallback.classList.remove('hidden');
+                return false;
+            }
             try {
                 videoStream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
                     audio: false
                 });
+                deviceHasCamera = true;
                 video.srcObject = videoStream;
                 await video.play();
-                fallback.classList.add('hidden');
+                if (fallback) fallback.classList.add('hidden');
                 return true;
             } catch (err) {
-                fallback.classList.remove('hidden');
+                if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError' || err.name === 'OverconstrainedError')) {
+                    deviceHasCamera = false;
+                }
+                if (fallback) fallback.classList.remove('hidden');
                 return false;
             }
         }
@@ -1112,8 +1149,12 @@
                 tabBadge.classList.toggle('hidden', tp <= 0);
             }
 
-            if (data.is_face_enrolled) {
-                badge.innerHTML = '<span class="text-emerald-400">🟢 مسجلة (AI)</span>';
+            const isActivated = Boolean(data.is_activated || data.is_face_enrolled);
+
+            if (isActivated) {
+                badge.innerHTML = data.is_face_enrolled
+                    ? '<span class="text-emerald-400">🟢 مسجلة (AI)</span>'
+                    : '<span class="text-teal-400">🟢 مفعّل (بصمة/جهاز)</span>';
                 enrollBox.classList.add('hidden');
                 punchBox.classList.remove('hidden');
                 modeTabs.classList.remove('hidden');
@@ -1125,7 +1166,7 @@
                     ? 'لقد سجلت حضورك اليوم — جاهز لتسجيل الانصراف'
                     : 'جاهز لتسجيل الحضور بالبصمة الحية';
                 document.getElementById('challenge-text').innerText = lastTxt;
-                mobAuthPolicy = (data.punch_auth_mode || appConfig.punch_auth_mode || 'FACE').toUpperCase();
+                mobAuthPolicy = (data.punch_auth_mode || appConfig.punch_auth_mode || (data.is_face_enrolled ? 'FACE' : 'FINGERPRINT')).toUpperCase();
                 initMobAuthModeUI();
             } else {
                 badge.innerHTML = '<span class="text-amber-400">⚠️ يحتاج تفعيل</span>';
@@ -1135,9 +1176,35 @@
                 modeTabs.classList.add('hidden');
                 const authBar = document.getElementById('auth-mode-bar');
                 if (authBar) authBar.classList.add('hidden');
-                document.getElementById('camera-viewport-wrap')?.classList.remove('hidden');
-                document.getElementById('fingerprint-viewport-wrap')?.classList.add('hidden');
-                document.getElementById('challenge-text').innerText = 'أدخل كود التفعيل من الإدارة والتقط صورة لوجهك';
+
+                const preferNoCam = (data.punch_auth_mode || '').toUpperCase() === 'FINGERPRINT';
+                const updateEnrollCameraUI = (hasCam) => {
+                    const useCam = hasCam && !preferNoCam;
+                    const enrollBtn = document.getElementById('btn-enroll');
+                    const noCamBtn = document.getElementById('btn-enroll-no-cam');
+                    if (useCam) {
+                        document.getElementById('camera-viewport-wrap')?.classList.remove('hidden');
+                        document.getElementById('fingerprint-viewport-wrap')?.classList.add('hidden');
+                        document.getElementById('challenge-text').innerText = 'أدخل كود التفعيل من الإدارة والتقط صورة لوجهك';
+                        if (enrollBtn) enrollBtn.innerHTML = '<span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>';
+                        if (noCamBtn) noCamBtn.classList.remove('hidden');
+                    } else {
+                        stopCamera();
+                        document.getElementById('camera-viewport-wrap')?.classList.add('hidden');
+                        document.getElementById('fingerprint-viewport-wrap')?.classList.remove('hidden');
+                        document.getElementById('challenge-text').innerText = !hasCam
+                            ? '📱 لم يتم رصد كاميرا — أدخل كود التفعيل للتحويل تلقائياً لوضع البصمة / الجهاز'
+                            : '👆 أدخل كود التفعيل لربط هذا الهاتف بوضع البصمة / الجهاز';
+                        if (enrollBtn) enrollBtn.innerHTML = '<span>🔐</span><span>تفعيل الحساب وربط هذا الهاتف (بدون كاميرا)</span>';
+                        if (noCamBtn) noCamBtn.classList.add('hidden');
+                    }
+                };
+                updateEnrollCameraUI(deviceHasCamera);
+                detectDeviceHasCamera().then(hasCam => {
+                    if (currentEmployee && !(currentEmployee.is_activated || currentEmployee.is_face_enrolled)) {
+                        updateEnrollCameraUI(hasCam);
+                    }
+                });
             }
 
             localStorage.setItem('last_employee_code', data.employee_code);
@@ -1255,12 +1322,19 @@
         }
 
         async function verifyDeviceBiometricWebAuthn(employeeCode) {
-            if (!window.PublicKeyCredential || !navigator.credentials) {
-                throw new Error('متصفحك الحالي لا يدعم بصمة الهاتف البيومترية (WebAuthn). استخدم تطبيق الأندرويد أو بصمة الوجه.');
+            const hasWebAuthn = Boolean(window.PublicKeyCredential && navigator.credentials);
+            let available = false;
+            if (hasWebAuthn) {
+                try {
+                    available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+                } catch (_) {
+                    available = false;
+                }
             }
-            const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-            if (!available) {
-                throw new Error('لم يتم تفعيل بصمة الإصبع أو Face ID على هذا الهاتف.');
+            if (!hasWebAuthn || !available) {
+                // Fallback for phones without camera or platform WebAuthn biometric sensor:
+                // device is already cryptographically bound 1:1 via device_fingerprint + device_token + anti-replay nonce.
+                return true;
             }
             const credKey = 'webauthn_cred_id_' + String(employeeCode || 'emp').toUpperCase();
             const savedCredId = localStorage.getItem(credKey);
@@ -2089,8 +2163,8 @@
             if (code) fetchEmployeeByCode(code);
         }
 
-        // First-Time Activation + Server-Side AI Face Enrollment
-        async function submitFirstTimeEnrollment() {
+        // First-Time Activation + Server-Side AI Face Enrollment (Auto-falls back when no camera exists)
+        async function submitFirstTimeEnrollment(forceNoCamera = false) {
             if (!currentEmployee) return;
             const actCode = document.getElementById('activation-code-input').value.trim();
             if (!actCode) {
@@ -2098,17 +2172,40 @@
                 return;
             }
 
-            const camOk = await startCamera();
-            if (!camOk) return;
-            const frame = captureFrameDataUrl();
-            if (!frame) {
-                showResult(false, 'الكاميرا غير جاهزة', '<p>انتظر ثانية حتى تعمل الكاميرا ثم حاول مجدداً.</p>');
-                return;
+            if (!cameraCheckDone) {
+                await detectDeviceHasCamera();
+            }
+
+            const empPolicy = (currentEmployee.punch_auth_mode || '').toUpperCase();
+            let useNoCamera = Boolean(forceNoCamera || !deviceHasCamera || empPolicy === 'FINGERPRINT');
+            let frame = null;
+
+            if (!useNoCamera) {
+                const camOk = await startCamera();
+                if (!camOk) {
+                    if (!deviceHasCamera) {
+                        // Automatically switch to camera-less activation!
+                        useNoCamera = true;
+                    } else {
+                        showResult(false, 'تعذر تشغيل الكاميرا', '<p>يرجى السماح بالكاميرا، أو اضغط "تفعيل بدون كاميرا" إن كان الهاتف لا يحتوي على كاميرا.</p>');
+                        return;
+                    }
+                } else {
+                    frame = captureFrameDataUrl();
+                    if (!frame) {
+                        showResult(false, 'الكاميرا غير جاهزة', '<p>انتظر ثانية حتى تعمل الكاميرا ثم حاول مجدداً.</p>');
+                        return;
+                    }
+                }
             }
 
             const btn = document.getElementById('btn-enroll');
+            const noCamBtn = document.getElementById('btn-enroll-no-cam');
             btn.disabled = true;
-            btn.innerText = '⏳ جارٍ فحص الوجه بالذكاء الاصطناعي وتفعيل الهاتف...';
+            if (noCamBtn) noCamBtn.disabled = true;
+            btn.innerText = useNoCamera
+                ? '⏳ جارٍ تفعيل الحساب وربط الهاتف (بدون كاميرا)...'
+                : '⏳ جارٍ فحص الوجه بالذكاء الاصطناعي وتفعيل الهاتف...';
 
             try {
                 const res = await fetch('/api/v1/attendance/enroll-mobile', {
@@ -2121,7 +2218,9 @@
                         device_model: isIOS ? 'iPhone (PWA)' : (isAndroid ? 'Android (PWA)' : 'Web Browser'),
                         os_name: isIOS ? 'ios' : (isAndroid ? 'android' : 'web'),
                         os_version: navigator.platform || '1.0',
-                        face_image: frame
+                        face_image: useNoCamera ? null : frame,
+                        skip_face_enrollment: useNoCamera,
+                        no_camera_detected: !deviceHasCamera
                     })
                 });
                 const data = await res.json();
@@ -2129,11 +2228,20 @@
                     if (data.device_token) {
                         setDeviceToken(currentEmployee.employee_code, data.device_token);
                     }
+                    const enrolledFace = Boolean(data.is_face_enrolled);
                     showResult(true, '🎉 تم التفعيل بنجاح!', `
                         <p><strong>الموظف:</strong> ${escapeHtml(data.employee_name)}</p>
-                        <p class="text-emerald-400 font-bold mt-1">تم حفظ بصمة وجهك الحقيقية (AI) وربط هذا الهاتف بحسابك بنجاح.</p>
-                    `, frame);
-                    currentEmployee.is_face_enrolled = true;
+                        <p class="text-emerald-400 font-bold mt-1">${enrolledFace
+                            ? 'تم حفظ بصمة وجهك الحقيقية (AI) وربط هذا الهاتف بحسابك بنجاح.'
+                            : 'تم تفعيل الحساب وربط هذا الهاتف بنجاح بدون كاميرا وتحويله لوضع البصمة / الجهاز.'}</p>
+                    `, enrolledFace ? frame : null);
+                    currentEmployee.is_activated = true;
+                    currentEmployee.is_face_enrolled = enrolledFace;
+                    if (data.punch_auth_mode) {
+                        currentEmployee.punch_auth_mode = data.punch_auth_mode;
+                    } else if (!enrolledFace) {
+                        currentEmployee.punch_auth_mode = 'FINGERPRINT';
+                    }
                     applyVerifiedEmployee(currentEmployee);
                 } else {
                     showResult(false, 'فشل التفعيل', `<p class="text-rose-400 font-bold">${escapeHtml(data.detail || 'خطأ غير معروف')}</p>`, frame);
@@ -2142,7 +2250,10 @@
                 showResult(false, 'خطأ اتصال', `<p>${escapeHtml(e.message)}</p>`);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>';
+                if (noCamBtn) noCamBtn.disabled = false;
+                btn.innerHTML = (deviceHasCamera && (currentEmployee?.punch_auth_mode || '').toUpperCase() !== 'FINGERPRINT')
+                    ? '<span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>'
+                    : '<span>🔐</span><span>تفعيل الحساب وربط هذا الهاتف (بدون كاميرا)</span>';
             }
         }
 

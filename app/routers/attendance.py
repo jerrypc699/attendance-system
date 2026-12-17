@@ -106,8 +106,17 @@ def _find_active_employee(db: Session, employee_code: str) -> Optional[Employee]
     )
 
 
+def _is_employee_activated(emp: Employee) -> bool:
+    """An employee is activated if face is enrolled OR device is bound without a pending activation code."""
+    return bool(emp.is_face_enrolled or (emp.bound_device_id and not emp.enrollment_token_hash))
+
+
 def _get_effective_punch_auth_mode(emp: Optional[Employee], cfg: dict) -> str:
-    raw = (emp.punch_auth_mode if (emp and emp.punch_auth_mode) else cfg.get("PUNCH_AUTH_MODE", "FACE")) or "FACE"
+    if emp and not emp.is_face_enrolled and emp.bound_device_id and not emp.enrollment_token_hash:
+        # Activated without camera -> always default to FINGERPRINT/Device mode unless explicitly overridden to FINGERPRINT
+        raw = emp.punch_auth_mode or "FINGERPRINT"
+    else:
+        raw = (emp.punch_auth_mode if (emp and emp.punch_auth_mode) else cfg.get("PUNCH_AUTH_MODE", "FACE")) or "FACE"
     mode = str(raw).strip().upper()
     return mode if mode in ("FACE", "FINGERPRINT", "BOTH", "ANY") else "FACE"
 
@@ -229,9 +238,10 @@ def resolve_bound_device_session(payload: DeviceSessionRequest, db: Session = De
         "subordinates_count": sub_cnt,
         "team_pending_count": team_pending,
         "is_face_enrolled": emp.is_face_enrolled,
+        "is_activated": _is_employee_activated(emp),
         "is_device_bound": True,
         "punch_auth_mode": _get_effective_punch_auth_mode(emp, cfg),
-        "requires_activation_code": not emp.is_face_enrolled,
+        "requires_activation_code": not _is_employee_activated(emp),
         "last_punch_today": last_punch.punch_type if last_punch else None,
         "active_mission_today": (
             {"subtype": active_mission.request_subtype, "location": active_mission.location_name or "مأمورية معتمدة"}
@@ -285,9 +295,10 @@ def get_employee_enrollment_status(employee_code: str, db: Session = Depends(get
         "subordinates_count": sub_cnt,
         "team_pending_count": team_pending,
         "is_face_enrolled": emp.is_face_enrolled,
+        "is_activated": _is_employee_activated(emp),
         "is_device_bound": bool(emp.bound_device_id),
         "punch_auth_mode": _get_effective_punch_auth_mode(emp, cfg),
-        "requires_activation_code": not emp.is_face_enrolled,
+        "requires_activation_code": not _is_employee_activated(emp),
         "last_punch_today": last_punch.punch_type if last_punch else None,
         "active_mission_today": (
             {"subtype": active_mission.request_subtype, "location": active_mission.location_name or "مأمورية معتمدة"}
@@ -314,10 +325,10 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
     if not emp:
         raise HTTPException(status_code=404, detail="الموظف غير موجود أو غير نشط.")
 
-    if emp.is_face_enrolled:
+    if _is_employee_activated(emp):
         raise HTTPException(
             status_code=400,
-            detail="FACE_ALREADY_ENROLLED: بصمة الوجه مسجلة مسبقاً لهذا الموظف. لإعادة التسجيل اطلب إعادة تعيين من الإدارة.",
+            detail="FACE_ALREADY_ENROLLED: هذا الحساب مفعّل مسبقاً لهذا الموظف. لإعادة التفعيل اطلب إعادة تعيين من الإدارة.",
         )
 
     # Verify HR-issued single-use activation code
@@ -351,9 +362,21 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
     cfg = get_runtime_settings(db)
     require_ai = bool(cfg["REQUIRE_SERVER_FACE_AI"])
     passive_threshold = float(cfg["PASSIVE_LIVENESS_THRESHOLD"])
+    effective_mode = _get_effective_punch_auth_mode(emp, cfg)
 
-    # Extract genuine biometric face embedding on server
-    if require_ai and FaceAIEngine.is_available():
+    is_camera_less = bool(
+        payload.no_camera_detected
+        or payload.skip_face_enrollment
+        or (effective_mode == "FINGERPRINT" and not payload.face_image and not payload.face_embedding)
+    )
+
+    if is_camera_less:
+        # Camera-less phone activation: bind hardware device 1:1 and auto-switch employee to Fingerprint/Device mode
+        embedding = None
+        model_version = "device_fingerprint_only"
+        ref_photo_path = None
+        face_enrolled_now = False
+    elif require_ai and FaceAIEngine.is_available():
         if not payload.face_image:
             raise HTTPException(
                 status_code=400,
@@ -366,6 +389,7 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
             raise HTTPException(status_code=400, detail=err)
         model_version = SFACE_MODEL_VERSION
         ref_photo_path = save_snapshot_from_base64(payload.face_image, prefix="ref")
+        face_enrolled_now = True
     else:
         if payload.liveness_score < 0.70:
             raise HTTPException(status_code=400, detail="LOW_LIVENESS: فشل فحص الحيوية.")
@@ -374,6 +398,7 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
         embedding = payload.face_embedding
         model_version = SFACE_MODEL_VERSION if len(embedding) == 128 else "legacy_512"
         ref_photo_path = None
+        face_enrolled_now = True
 
     # Prevent binding a blocked device or a device already actively bound to another employee
     device = db.query(Device).filter(Device.device_fingerprint == payload.device_fingerprint).first()
@@ -411,18 +436,28 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
     emp.face_embedding = embedding
     emp.face_model_version = model_version
     emp.face_reference_photo = ref_photo_path
-    emp.is_face_enrolled = True
+    emp.is_face_enrolled = face_enrolled_now
+    if is_camera_less:
+        emp.punch_auth_mode = "FINGERPRINT"
     emp.enrollment_token_hash = None
     emp.enrollment_token_expires_at = None
     db.commit()
 
+    final_auth_mode = _get_effective_punch_auth_mode(emp, cfg)
     return {
         "success": True,
-        "message": f"تم تفعيل حساب {emp.full_name} وحفظ بصمة الوجه (AI) وربط الهاتف بنجاح!",
+        "message": (
+            f"تم تفعيل حساب {emp.full_name} وربط الهاتف بنجاح بدون كاميرا (وضع بصمة الهاتف/الجهاز)!"
+            if is_camera_less
+            else f"تم تفعيل حساب {emp.full_name} وحفظ بصمة الوجه (AI) وربط الهاتف بنجاح!"
+        ),
         "employee_code": emp.employee_code,
         "employee_name": emp.full_name,
         "device_model": device.device_model,
         "device_token": raw_device_token,
+        "is_activated": True,
+        "is_face_enrolled": face_enrolled_now,
+        "punch_auth_mode": final_auth_mode,
     }
 
 

@@ -342,3 +342,125 @@ def test_both_mode_and_my_attendance_history(setup_auth_mode_db):
     assert hist["logs"][1]["auth_method_ar"] == "الوجه + بصمة الهاتف"
     assert hist["logs"][1]["branch_name"] == "المقر الرئيسي"
 
+
+def test_camera_less_activation_auto_switches_to_fingerprint_and_punches(setup_auth_mode_db):
+    headers = _admin_headers()
+
+    # Keep system default as FACE + REQUIRE_SERVER_FACE_AI=True to prove camera-less phones still activate automatically
+    client.post(
+        "/api/v1/admin/settings",
+        headers=headers,
+        json={"PUNCH_AUTH_MODE": "FACE", "REQUIRE_SERVER_FACE_AI": True},
+    )
+
+    # Create a new employee with default (FACE) policy
+    create_res = client.post(
+        "/api/v1/admin/employees",
+        headers=headers,
+        json={
+            "employee_code": "EMP-NOCAM1",
+            "full_name": "محمود بدون كاميرا",
+            "email": "nocam1@test.local",
+            "department": "التشغيل",
+        },
+    )
+    assert create_res.status_code == 201, create_res.text
+
+    # Generate HR activation code
+    act_res = client.post("/api/v1/admin/employees/EMP-NOCAM1/generate-activation-code", headers=headers)
+    assert act_res.status_code == 200, act_res.text
+    act_code = act_res.json()["activation_code"]
+
+    # Before activation: requires_activation_code=True, is_activated=False
+    st_before = client.get("/api/v1/attendance/status/EMP-NOCAM1")
+    assert st_before.status_code == 200
+    assert st_before.json()["is_activated"] is False
+    assert st_before.json()["requires_activation_code"] is True
+
+    # Activate from a phone with no camera (no face_image sent)
+    fp = "fp-nocam-device-0001"
+    enroll_res = client.post(
+        "/api/v1/attendance/enroll-mobile",
+        json={
+            "employee_code": "EMP-NOCAM1",
+            "activation_code": act_code,
+            "device_fingerprint": fp,
+            "device_model": "Rugged Phone NoCam",
+            "os_name": "android",
+            "os_version": "13",
+            "face_image": None,
+            "skip_face_enrollment": True,
+            "no_camera_detected": True,
+        },
+    )
+    assert enroll_res.status_code == 200, enroll_res.text
+    ed = enroll_res.json()
+    assert ed["success"] is True
+    assert ed["is_activated"] is True
+    assert ed["is_face_enrolled"] is False
+    assert ed["punch_auth_mode"] == "FINGERPRINT"
+    dev_token = ed["device_token"]
+    assert dev_token
+
+    # Status & Device Session both reflect activated + FINGERPRINT mode
+    st_after = client.get("/api/v1/attendance/status/EMP-NOCAM1").json()
+    assert st_after["is_activated"] is True
+    assert st_after["is_face_enrolled"] is False
+    assert st_after["requires_activation_code"] is False
+    assert st_after["punch_auth_mode"] == "FINGERPRINT"
+
+    sess_res = client.post(
+        "/api/v1/attendance/device-session",
+        json={"device_fingerprint": fp, "device_token": dev_token},
+    )
+    assert sess_res.status_code == 200, sess_res.text
+    assert sess_res.json()["is_activated"] is True
+    assert sess_res.json()["punch_auth_mode"] == "FINGERPRINT"
+
+    # Re-activation attempt must be rejected
+    again = client.post(
+        "/api/v1/attendance/enroll-mobile",
+        json={
+            "employee_code": "EMP-NOCAM1",
+            "activation_code": act_code,
+            "device_fingerprint": "fp-attacker-0002",
+            "skip_face_enrollment": True,
+            "no_camera_detected": True,
+        },
+    )
+    assert again.status_code == 400
+
+    # Punch CHECK_IN immediately using FINGERPRINT mode (no camera needed!)
+    ch = client.post(
+        "/api/v1/attendance/challenge",
+        json={"employee_code": "EMP-NOCAM1", "device_fingerprint": fp, "device_token": dev_token},
+    )
+    assert ch.status_code == 200, ch.text
+    punch_res = client.post(
+        "/api/v1/attendance/punch",
+        json={
+            "employee_code": "EMP-NOCAM1",
+            "punch_type": "CHECK_IN",
+            "nonce": ch.json()["nonce"],
+            "device_fingerprint": fp,
+            "device_token": dev_token,
+            "auth_method": "FINGERPRINT",
+            "device_biometric_verified": True,
+            "latitude": 30.0444,
+            "longitude": 31.2357,
+            "gps_accuracy_meters": 10.0,
+            "is_mock_location": False,
+            "client_timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    assert punch_res.status_code == 200, punch_res.text
+    assert punch_res.json()["success"] is True
+
+    # Admin employee list shows is_activated=True, is_face_enrolled=False, punch_auth_mode=FINGERPRINT
+    emp_list = client.get("/api/v1/admin/employees", headers=headers).json()
+    nocam_emp = next(e for e in emp_list if e["employee_code"] == "EMP-NOCAM1")
+    assert nocam_emp["is_activated"] is True
+    assert nocam_emp["is_face_enrolled"] is False
+    assert nocam_emp["punch_auth_mode"] == "FINGERPRINT"
+
+

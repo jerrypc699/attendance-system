@@ -57,6 +57,8 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
   bool isAutoChecking = true;
   bool isProcessing = false;
   bool isFaceEnrolled = false;
+  bool isActivated = false;
+  bool hasCameraHardware = cameras.isNotEmpty;
   bool isCameraInitialized = false;
 
   String employeeCode = "";
@@ -159,21 +161,24 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             employeeCode = code;
             employeeName = data['full_name'] ?? code;
             employeeDept = data['department'] ?? "العام";
-            isFaceEnrolled = data['is_face_enrolled'] ?? false;
+            isFaceEnrolled = data['is_face_enrolled'] == true;
+            isActivated = data['is_activated'] == true || isFaceEnrolled;
             activeMissionLabel = data['active_mission_today']?['location'];
             directManagerName = data['manager_name'];
             isManager = data['is_manager'] == true;
             teamPendingCount = (data['team_pending_count'] as num?)?.toInt() ?? 0;
             _applyPunchAuthPolicy(data['punch_auth_mode']?.toString());
             final lastPunch = data['last_punch_today'];
-            challengeStatus = isFaceEnrolled
+            challengeStatus = isActivated
                 ? (lastPunch == 'CHECK_IN'
                     ? "لقد سجلت حضورك اليوم — جاهز لتسجيل الانصراف"
                     : "جاهز لتسجيل الحضور بالبصمة الحية")
-                : "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك";
+                : (hasCameraHardware && punchAuthPolicy != 'FINGERPRINT'
+                    ? "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك"
+                    : "📱 لم يتم رصد كاميرا — أدخل كود التفعيل للتحويل تلقائياً لوضع البصمة / الجهاز");
             isAutoChecking = false;
           });
-          if (isFaceEnrolled) {
+          if (isActivated) {
             _loadMyRequests();
             _loadMyTasks();
             _loadMyAttendanceHistory();
@@ -186,7 +191,10 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
   }
 
   Future<void> _initCamera() async {
-    if (cameras.isEmpty) return;
+    if (cameras.isEmpty) {
+      if (mounted) setState(() => hasCameraHardware = false);
+      return;
+    }
     final frontCam = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.front,
       orElse: () => cameras.first,
@@ -194,8 +202,20 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     _controller = CameraController(frontCam, ResolutionPreset.medium, enableAudio: false);
     try {
       await _controller!.initialize();
-      if (mounted) setState(() => isCameraInitialized = true);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          hasCameraHardware = true;
+          isCameraInitialized = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          hasCameraHardware = false;
+          isCameraInitialized = false;
+        });
+      }
+    }
   }
 
   @override
@@ -289,17 +309,20 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
           employeeCode = data['employee_code'] ?? cleanCode;
           employeeName = data['full_name'] ?? cleanCode;
           employeeDept = data['department'] ?? "العام";
-          isFaceEnrolled = data['is_face_enrolled'] ?? false;
+          isFaceEnrolled = data['is_face_enrolled'] == true;
+          isActivated = data['is_activated'] == true || isFaceEnrolled;
           activeMissionLabel = data['active_mission_today']?['location'];
           directManagerName = data['manager_name'];
           isManager = data['is_manager'] == true;
           teamPendingCount = (data['team_pending_count'] as num?)?.toInt() ?? 0;
           _applyPunchAuthPolicy(data['punch_auth_mode']?.toString());
-          challengeStatus = isFaceEnrolled
+          challengeStatus = isActivated
               ? "اضغط على زر الحضور أو الانصراف لبدء التحقق"
-              : "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك";
+              : (hasCameraHardware && punchAuthPolicy != 'FINGERPRINT'
+                  ? "أدخل كود التفعيل الصادر من الإدارة ثم التقط صورة لوجهك"
+                  : "📱 لم يتم رصد كاميرا — أدخل كود التفعيل للتحويل تلقائياً لوضع البصمة / الجهاز");
         });
-        if (isFaceEnrolled) {
+        if (isActivated) {
           _loadMyRequests();
           _loadMyTasks();
           _loadMyAttendanceHistory();
@@ -314,23 +337,34 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     }
   }
 
-  /// Secure First-Time Activation & Server-Side AI Face Enrollment
-  Future<void> _executeFirstTimeEnrollment() async {
+  /// Secure First-Time Activation & Server-Side AI Face Enrollment (Auto-switches to Fingerprint/Device mode if no camera)
+  Future<void> _executeFirstTimeEnrollment({bool forceNoCamera = false}) async {
     final activationCode = _activationController.text.trim();
     if (activationCode.isEmpty) {
       _showDialog("كود التفعيل مطلوب", "يرجى إدخال كود التفعيل (مثال: ACT-XXXXXX) الصادر من إدارة الموارد البشرية.");
       return;
     }
 
+    bool useNoCamera = forceNoCamera || !hasCameraHardware || punchAuthPolicy == 'FINGERPRINT';
+
     setState(() {
       isProcessing = true;
-      challengeStatus = "📸 جارٍ التقاط صورة الوجه وإرسالها للذكاء الاصطناعي...";
+      challengeStatus = useNoCamera
+          ? "🔐 جارٍ تفعيل الحساب وربط الهاتف بدون كاميرا..."
+          : "📸 جارٍ التقاط صورة الوجه وإرسالها للذكاء الاصطناعي...";
     });
 
     try {
-      final faceImage = await _captureFrameBase64();
-      if (faceImage == null) {
-        throw Exception("الكاميرا الأمامية غير جاهزة! يرجى السماح بصلاحية الكاميرا.");
+      String? faceImage;
+      if (!useNoCamera) {
+        faceImage = await _captureFrameBase64();
+        if (faceImage == null) {
+          if (!hasCameraHardware || cameras.isEmpty) {
+            useNoCamera = true;
+          } else {
+            throw Exception("الكاميرا الأمامية غير جاهزة! يرجى السماح بصلاحية الكاميرا أو استخدام التفعيل بدون كاميرا.");
+          }
+        }
       }
 
       final fp = await SecurityChecker.getDeviceFingerprint();
@@ -347,7 +381,9 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               'device_model': meta['device_model'],
               'os_name': meta['os_name'],
               'os_version': meta['os_version'],
-              'face_image': faceImage,
+              'face_image': useNoCamera ? null : faceImage,
+              'skip_face_enrollment': useNoCamera,
+              'no_camera_detected': !hasCameraHardware,
             }),
           )
           .timeout(const Duration(seconds: 25));
@@ -357,14 +393,21 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         if (data['device_token'] != null) {
           await SecurityChecker.saveDeviceToken(employeeCode, data['device_token']);
         }
+        final enrolledFace = data['is_face_enrolled'] == true;
         setState(() {
-          isFaceEnrolled = true;
+          isActivated = true;
+          isFaceEnrolled = enrolledFace;
+          _applyPunchAuthPolicy(data['punch_auth_mode']?.toString() ?? (enrolledFace ? punchAuthPolicy : 'FINGERPRINT'));
           challengeStatus = "جاهز لتسجيل الحضور والانصراف";
         });
         _loadMyRequests();
+        _loadMyTasks();
+        _loadMyAttendanceHistory();
         _showDialog(
           "🎉 تم تفعيل حسابك بنجاح!",
-          "تم حفظ بصمة وجهك بالذكاء الاصطناعي وربط هذا الهاتف بحسابك بنجاح.",
+          enrolledFace
+              ? "تم حفظ بصمة وجهك بالذكاء الاصطناعي وربط هذا الهاتف بحسابك بنجاح."
+              : "تم تفعيل الحساب وربط هذا الهاتف بنجاح بدون كاميرا وتحويله تلقائياً لوضع البصمة / الجهاز.",
         );
       } else {
         _showDialog("❌ فشل التفعيل", data['detail'] ?? "تعذر تفعيل الحساب.");
@@ -393,17 +436,18 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
       final canCheck = await _localAuth.canCheckBiometrics;
       final isSupported = await _localAuth.isDeviceSupported();
       if (!canCheck && !isSupported) {
-        throw Exception("هذا الهاتف لا يدعم بصمة الإصبع أو التحقق البيومتري المحلي.");
+        // Device has no biometric sensor or OS screen lock; rely on 1:1 hardware binding + device_token + anti-replay nonce
+        return true;
       }
       final ok = await _localAuth.authenticate(
-        localizedReason: 'يرجى تأكيد هويتك ببصمة الإصبع أو بصمة الهاتف لتسجيل الحضور',
+        localizedReason: 'يرجى تأكيد هويتك ببصمة الإصبع أو قفل الهاتف لتسجيل الحضور',
         options: const AuthenticationOptions(
-          biometricOnly: true,
+          biometricOnly: false,
           stickyAuth: true,
         ),
       );
       if (!ok) {
-        throw Exception("تم إلغاء التحقق ببصمة الهاتف أو لم تتطابق البصمة.");
+        throw Exception("تم إلغاء التحقق ببصمة الهاتف أو قفل الشاشة.");
       }
       return true;
     } catch (e) {
@@ -1749,7 +1793,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bool showNavTabs = isVerified && isFaceEnrolled;
+    final bool showNavTabs = isVerified && isActivated;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -1839,11 +1883,11 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                     ),
                   ],
                 )
-              : (_selectedTabIndex == 1 && isFaceEnrolled
+              : (_selectedTabIndex == 1 && isActivated
                   ? _buildHistoryView()
-                  : (_selectedTabIndex == 2 && isFaceEnrolled
+                  : (_selectedTabIndex == 2 && isActivated
                       ? _buildTasksView()
-                      : (_selectedTabIndex == 3 && isFaceEnrolled
+                      : (_selectedTabIndex == 3 && isActivated
                           ? _buildRequestsView()
                           : Center(
                               child: SingleChildScrollView(
@@ -3105,8 +3149,14 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                 ],
               ),
               Text(
-                isFaceEnrolled ? "🟢 مفعّل (AI)" : "⚠️ بحاجة لتفعيل",
-                style: TextStyle(color: isFaceEnrolled ? Colors.greenAccent : Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                isFaceEnrolled
+                    ? "🟢 مفعّل (AI)"
+                    : (isActivated ? "🟢 مفعّل (بصمة/جهاز)" : "⚠️ بحاجة لتفعيل"),
+                style: TextStyle(
+                  color: isActivated ? Colors.greenAccent : Colors.amberAccent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -3128,7 +3178,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             ),
           ),
 
-        if (isFaceEnrolled)
+        if (isActivated)
           Container(
             constraints: const BoxConstraints(maxWidth: 400),
             margin: const EdgeInsets.only(bottom: 14),
@@ -3168,7 +3218,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             ),
           ),
 
-        if (isFaceEnrolled && selectedAuthMethod == 'FINGERPRINT')
+        if ((isActivated && selectedAuthMethod == 'FINGERPRINT') || (!isActivated && (!hasCameraHardware || punchAuthPolicy == 'FINGERPRINT')))
           Container(
             width: 215,
             height: 215,
@@ -3183,21 +3233,21 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               boxShadow: [BoxShadow(color: Colors.tealAccent.withOpacity(0.25), blurRadius: 24)],
             ),
             padding: const EdgeInsets.all(20),
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.fingerprint, size: 72, color: Colors.tealAccent),
-                SizedBox(height: 10),
+                const Icon(Icons.fingerprint, size: 72, color: Colors.tealAccent),
+                const SizedBox(height: 10),
                 Text(
-                  "بصمة الهاتف البيومترية",
+                  isActivated ? "بصمة الهاتف / الجهاز" : "تفعيل بدون كاميرا",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  "اضغط حضور أو انصراف للتأكيد",
+                  isActivated ? "اضغط حضور أو انصراف للتأكيد" : "أدخل كود التفعيل لربط الهاتف",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white60, fontSize: 10),
+                  style: const TextStyle(color: Colors.white60, fontSize: 10),
                 ),
               ],
             ),
@@ -3208,7 +3258,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
             height: 230,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: isFaceEnrolled ? const Color(0xFF6366F1) : const Color(0xFFF59E0B), width: 4),
+              border: Border.all(color: isActivated ? const Color(0xFF6366F1) : const Color(0xFFF59E0B), width: 4),
             ),
             clipBehavior: Clip.antiAlias,
             child: isCameraInitialized ? CameraPreview(_controller!) : const Center(child: CircularProgressIndicator()),
@@ -3218,11 +3268,11 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         Text(
           challengeStatus,
           textAlign: TextAlign.center,
-          style: TextStyle(color: isFaceEnrolled ? Colors.white : Colors.amberAccent, fontSize: 13, fontWeight: FontWeight.bold),
+          style: TextStyle(color: isActivated ? Colors.white : Colors.amberAccent, fontSize: 13, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
 
-        if (!isFaceEnrolled)
+        if (!isActivated)
           Container(
             constraints: const BoxConstraints(maxWidth: 340),
             child: Column(
@@ -3245,16 +3295,40 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
+                      backgroundColor: (hasCameraHardware && punchAuthPolicy != 'FINGERPRINT')
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF0D9488),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-                    onPressed: isProcessing ? null : _executeFirstTimeEnrollment,
-                    icon: const Icon(Icons.camera_alt),
-                    label: const Text("📸 تفعيل الحساب وبصمة الوجه الآن", style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: isProcessing ? null : () => _executeFirstTimeEnrollment(forceNoCamera: !hasCameraHardware),
+                    icon: Icon((hasCameraHardware && punchAuthPolicy != 'FINGERPRINT') ? Icons.camera_alt : Icons.fingerprint),
+                    label: Text(
+                      (hasCameraHardware && punchAuthPolicy != 'FINGERPRINT')
+                          ? "📸 تفعيل الحساب وبصمة الوجه الآن"
+                          : "🔐 تفعيل الحساب وربط الهاتف (بدون كاميرا)",
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
+                if (hasCameraHardware && punchAuthPolicy != 'FINGERPRINT') ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.tealAccent,
+                        side: BorderSide(color: Colors.tealAccent.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: isProcessing ? null : () => _executeFirstTimeEnrollment(forceNoCamera: true),
+                      icon: const Icon(Icons.fingerprint, size: 18),
+                      label: const Text("الهاتف بدون كاميرا؟ تفعيل تلقائي بوضع البصمة / الجهاز", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
               ],
             ),
           )

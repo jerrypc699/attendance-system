@@ -163,6 +163,9 @@ class MobileEnrollRequest(BaseModel):
     face_image: Optional[str] = Field(default=None, description="Live camera JPEG base64 Data URL for server-side AI extraction")
     face_embedding: Optional[List[float]] = Field(default=None, description="Optional fallback embedding when server AI is disabled in tests")
     liveness_score: float = Field(default=0.95, ge=0.0, le=1.0)
+    skip_face_enrollment: bool = Field(default=False, description="True when activating without camera (auto-switches employee to Fingerprint/Device mode)")
+    no_camera_detected: bool = Field(default=False, description="True when the client detected no camera hardware on the phone")
+    device_biometric_verified: bool = Field(default=False, description="True when device fingerprint/screen lock was verified during activation")
 
 
 class EmployeeResponse(BaseModel):

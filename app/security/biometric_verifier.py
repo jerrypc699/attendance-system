@@ -47,6 +47,27 @@ class BiometricVerifier:
         return challenge
 
     @staticmethod
+    def consume_nonce_only(db: Session, employee: Employee, nonce: str) -> Tuple[bool, Optional[str]]:
+        """Single-use anti-replay nonce validation for device-biometric (fingerprint) punches."""
+        now = datetime.now(timezone.utc)
+        challenge = db.query(LivenessChallenge).filter(LivenessChallenge.nonce == nonce).first()
+        if not challenge:
+            return False, "INVALID_NONCE: رمز التحدي الأمني غير موجود أو مزور."
+        if challenge.employee_id != employee.id:
+            return False, "NONCE_EMPLOYEE_MISMATCH: رمز التحدي صادر لموظف آخر."
+        if challenge.is_consumed:
+            return False, "REPLAY_ATTACK_DETECTED: تم استخدام هذا الطلب مسبقاً (هجمة إعادة إرسال)."
+        challenge_exp = challenge.expires_at
+        if challenge_exp.tzinfo is None:
+            challenge_exp = challenge_exp.replace(tzinfo=timezone.utc)
+        if now > challenge_exp:
+            return False, "CHALLENGE_EXPIRED: انتهت صلاحية التحدي الأمني، يرجى المحاولة مرة أخرى."
+        challenge.is_consumed = True
+        challenge.consumed_at = now
+        db.commit()
+        return True, None
+
+    @staticmethod
     def verify_liveness_and_face(
         db: Session,
         employee: Employee,
