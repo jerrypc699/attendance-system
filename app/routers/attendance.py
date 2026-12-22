@@ -327,6 +327,22 @@ def enroll_face_from_mobile(payload: MobileEnrollRequest, request: Request, db: 
       3. Binds this physical phone 1:1 and returns a cryptographic server-issued `device_token`.
     """
     client_ip = get_client_ip(request)
+
+    # Strict OS Policy: Allow ONLY Android & iPhone (iOS). Block Windows / macOS / Linux / Desktop!
+    _enroll_os = (payload.os_name or "").strip().lower()
+    _enroll_model = (payload.device_model or "").strip().lower()
+    _enroll_os_ver = (payload.os_version or "").strip().lower()
+    _is_forbidden_os = (
+        _enroll_os not in ("android", "ios")
+        or any(k in _enroll_model for k in ("windows", "win32", "win64", "desktop", "macintosh", "x11", "ubuntu"))
+        or any(k in _enroll_os_ver for k in ("windows", "win32", "win64", "macos", "x86_64", "amd64"))
+    )
+    if _is_forbidden_os:
+        raise HTTPException(
+            status_code=403,
+            detail="UNSUPPORTED_PLATFORM: يُسمح فقط بتفعيل هواتف أندرويد (Android) أو آيفون (iPhone). تم منع تفعيل أجهزة ويندوز والكمبيوتر.",
+        )
+
     emp = _find_active_employee(db, payload.employee_code)
     if not emp:
         raise HTTPException(status_code=404, detail="الموظف غير موجود أو غير نشط.")
@@ -544,15 +560,44 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
             rejection_reason=dev_err,
         )
 
-    # Layer 2.2: Block Android PWA/Browser punches (enforce official Android APK for anti-mock GPS protection)
+    # Layer 2.2: Strict OS Policy (Android & iPhone ONLY) + Block Android PWA/Browser punches
+    _os_name = (device.os_name or "").strip().lower()
+    _dev_model = (device.device_model or "").strip().lower()
+    _dev_os_ver = (device.os_version or "").strip().lower()
+    _client_plat = (payload.client_platform or "").strip().lower()
+
+    if (
+        _os_name not in ("android", "ios")
+        or any(k in _dev_model for k in ("windows", "win32", "win64", "desktop", "macintosh"))
+        or any(k in _dev_os_ver for k in ("windows", "win32", "win64"))
+    ):
+        os_err = "UNSUPPORTED_PLATFORM: يُسمح فقط باستخدام هواتف أندرويد (Android) أو آيفون (iPhone). تم منع أجهزة ويندوز والكمبيوتر."
+        db.add(
+            FraudAlert(
+                employee_id=employee.id,
+                device_id=device.id,
+                alert_type="UNSUPPORTED_PLATFORM_BLOCKED",
+                severity="HIGH",
+                details={"os_name": device.os_name, "device_model": device.device_model, "client_platform": payload.client_platform},
+                client_ip=client_ip,
+            )
+        )
+        db.commit()
+        return PunchVerificationResponse(
+            success=False,
+            status="REJECTED",
+            server_timestamp=server_time,
+            message=os_err,
+            rejection_reason=os_err,
+        )
+
     if bool(cfg.get("BLOCK_ANDROID_PWA_PUNCH", True)):
-        _os_name = (device.os_name or "").strip().lower()
-        _dev_model = (device.device_model or "").strip().lower()
-        _client_plat = (payload.client_platform or "").strip().lower()
         if _os_name == "android" and ("pwa" in _dev_model or _client_plat == "web"):
+            android_url = str(cfg.get("LATEST_ANDROID_DOWNLOAD_URL") or "https://walaahr.dpdns.org/download-apk")
             pwa_err = (
                 "ANDROID_PWA_BLOCKED: تم إيقاف تسجيل البصمة عبر المتصفح (PWA) لأجهزة أندرويد لمنع التلاعب بالموقع. "
-                "يرجى تحميل التطبيق الرسمي (Android APK) والتواصل مع الإدارة لإعادة ربط جهازك."
+                f"يرجى تحميل التطبيق الرسمي (Android APK) من الرابط التالي: {android_url} "
+                "والتواصل مع الإدارة لإعادة ربط جهازك."
             )
             db.add(
                 FraudAlert(
@@ -591,8 +636,55 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                 success=False,
                 status="REJECTED",
                 server_timestamp=server_time,
-                message="تم إيقاف البصمة عبر المتصفح لأجهزة أندرويد. يرجى استخدام تطبيق Android الرسمي.",
+                message=f"تم إيقاف البصمة عبر المتصفح لأجهزة أندرويد. حمّل تطبيق Android الرسمي من: {android_url}",
                 rejection_reason=pwa_err,
+            )
+
+    # Layer 2.3: Block outdated native app versions (v2.0.31 and older lack HMAC signature & multi-sample GPS telemetry)
+    if bool(cfg.get("REQUIRE_LATEST_APP_VERSION", True)):
+        _is_pwa_device = "pwa" in _dev_model or _client_plat == "web"
+        _has_new_telemetry = bool(
+            payload.device_signature
+            or (isinstance(payload.gps_samples, list) and len(payload.gps_samples) > 0)
+            or payload.gps_fix_timestamp_ms is not None
+        )
+        if not _is_pwa_device and not _has_new_telemetry:
+            android_url = str(cfg.get("LATEST_ANDROID_DOWNLOAD_URL") or "https://walaahr.dpdns.org/download-apk")
+            ios_url = str(cfg.get("LATEST_IOS_DOWNLOAD_URL") or "https://github.com/jerrypc699/attendance-system/releases/download/v2.0.32/WalaaHR-iOS-unsigned.ipa")
+            dl_url = ios_url if _os_name == "ios" else android_url
+            platform_label = "iPhone (iOS)" if _os_name == "ios" else "Android"
+            ver_err = (
+                f"APP_UPDATE_REQUIRED: نسختك من التطبيق قديمة وتم إيقافها لأسباب أمنية. "
+                f"يجب تحديث التطبيق إلى آخر إصدار ({platform_label}) من الرابط التالي: {dl_url}"
+            )
+            db.add(
+                FraudAlert(
+                    employee_id=employee.id,
+                    device_id=device.id,
+                    alert_type="OUTDATED_APP_VERSION",
+                    severity="MEDIUM",
+                    details={
+                        "os_name": device.os_name,
+                        "device_model": device.device_model,
+                        "client_platform": payload.client_platform,
+                        "download_url": dl_url,
+                    },
+                    client_ip=client_ip,
+                )
+            )
+            db.commit()
+            return PunchVerificationResponse(
+                success=False,
+                status="REJECTED",
+                server_timestamp=server_time,
+                message=f"يجب تحديث التطبيق إلى آخر نسخة ({platform_label}). رابط التحميل: {dl_url}",
+                rejection_reason=ver_err,
+                telemetry_details={
+                    "update_required": True,
+                    "download_url": dl_url,
+                    "android_download_url": android_url,
+                    "ios_download_url": ios_url,
+                },
             )
 
     # Layer 2.5: HMAC-SHA256 Request Signature verification (blocks hand-crafted POST requests)
