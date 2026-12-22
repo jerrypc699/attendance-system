@@ -98,8 +98,8 @@ jobs:
               ma_txt = ma.read_text(encoding="utf-8")
               pkg_line = next((ln for ln in ma_txt.splitlines() if ln.strip().startswith("package ")), "")
               import textwrap
-              kotlin_src = textwrap.dedent(f"""\
-                  {pkg_line}
+              kotlin_src = textwrap.dedent("""\
+                  __PKG__
 
                   import android.content.Context
                   import android.os.Build
@@ -113,83 +113,83 @@ jobs:
                   import io.flutter.embedding.engine.FlutterEngine
                   import io.flutter.plugin.common.MethodChannel
 
-                  class MainActivity : FlutterFragmentActivity() {{
+                  class MainActivity : FlutterFragmentActivity() {
                       private val CHANNEL = "walaahr/cell_tower"
 
-                      override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
+                      override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                           super.configureFlutterEngine(flutterEngine)
-                          MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler {{ call, result ->
-                              if (call.method == "getCellTower") {{
-                                  try {{
+                          MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+                              if (call.method == "getCellTower") {
+                                  try {
                                       val info = readServingCellTower()
                                       result.success(info)
-                                  }} catch (_: Exception) {{
+                                  } catch (_: Exception) {
                                       result.success(null)
-                                  }}
-                              }} else {{
+                                  }
+                              } else {
                                   result.notImplemented()
-                              }}
-                          }}
-                      }}
+                              }
+                          }
+                      }
 
-                      private fun readServingCellTower(): Map<String, Any?>? {{
+                      private fun readServingCellTower(): Map<String, Any?>? {
                           val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
                           val cells = tm.allCellInfo ?: return null
-                          val target = cells.firstOrNull {{ it.isRegistered }} ?: cells.firstOrNull() ?: return null
-                          return when (target) {{
-                              is CellInfoLte -> {{
+                          val target = cells.firstOrNull { it.isRegistered } ?: cells.firstOrNull() ?: return null
+                          return when (target) {
+                              is CellInfoLte -> {
                                   val id = target.cellIdentity
                                   val ci = id.ci
                                   val tac = id.tac
                                   if (ci == Int.MAX_VALUE || ci <= 0) return null
-                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
-                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
+                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf { it != Int.MAX_VALUE }?.toString()
+                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf { it != Int.MAX_VALUE }?.toString()
                                   mapOf(
                                       "radio" to "LTE",
                                       "mcc" to mcc,
                                       "mnc" to mnc,
-                                      "tac" to tac.takeIf {{ it != Int.MAX_VALUE }},
+                                      "tac" to tac.takeIf { it != Int.MAX_VALUE },
                                       "cid" to ci,
                                       "dbm" to target.cellSignalStrength.dbm,
-                                      "cell_key" to "${{mcc ?: ""}}:${{mnc ?: ""}}:${{tac.takeIf {{ it != Int.MAX_VALUE }} ?: ""}}:$ci"
+                                      "cell_key" to "${mcc ?: ""}:${mnc ?: ""}:${tac.takeIf { it != Int.MAX_VALUE } ?: ""}:$ci"
                                   )
-                              }}
-                              is CellInfoWcdma -> {{
+                              }
+                              is CellInfoWcdma -> {
                                   val id = target.cellIdentity
                                   val cid = id.cid
                                   val lac = id.lac
                                   if (cid == Int.MAX_VALUE || cid <= 0) return null
-                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
-                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
+                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf { it != Int.MAX_VALUE }?.toString()
+                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf { it != Int.MAX_VALUE }?.toString()
                                   mapOf(
                                       "radio" to "WCDMA",
                                       "mcc" to mcc,
                                       "mnc" to mnc,
-                                      "tac" to lac.takeIf {{ it != Int.MAX_VALUE }},
+                                      "tac" to lac.takeIf { it != Int.MAX_VALUE },
                                       "cid" to cid,
                                       "dbm" to target.cellSignalStrength.dbm,
-                                      "cell_key" to "${{mcc ?: ""}}:${{mnc ?: ""}}:${{lac.takeIf {{ it != Int.MAX_VALUE }} ?: ""}}:$cid"
+                                      "cell_key" to "${mcc ?: ""}:${mnc ?: ""}:${lac.takeIf { it != Int.MAX_VALUE } ?: ""}:$cid"
                                   )
-                              }}
-                              is CellInfoGsm -> {{
+                              }
+                              is CellInfoGsm -> {
                                   val id = target.cellIdentity
                                   val cid = id.cid
                                   val lac = id.lac
                                   if (cid == Int.MAX_VALUE || cid <= 0) return null
-                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
-                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf {{ it != Int.MAX_VALUE }}?.toString()
+                                  val mcc = if (Build.VERSION.SDK_INT >= 28) id.mccString else id.mcc.takeIf { it != Int.MAX_VALUE }?.toString()
+                                  val mnc = if (Build.VERSION.SDK_INT >= 28) id.mncString else id.mnc.takeIf { it != Int.MAX_VALUE }?.toString()
                                   mapOf(
                                       "radio" to "GSM",
                                       "mcc" to mcc,
                                       "mnc" to mnc,
-                                      "tac" to lac.takeIf {{ it != Int.MAX_VALUE }},
+                                      "tac" to lac.takeIf { it != Int.MAX_VALUE },
                                       "cid" to cid,
                                       "dbm" to target.cellSignalStrength.dbm,
-                                      "cell_key" to "${{mcc ?: ""}}:${{mnc ?: ""}}:${{lac.takeIf {{ it != Int.MAX_VALUE }} ?: ""}}:$cid"
+                                      "cell_key" to "${mcc ?: ""}:${mnc ?: ""}:${lac.takeIf { it != Int.MAX_VALUE } ?: ""}:$cid"
                                   )
-                              }}
-                              is CellInfoNr -> {{
-                                  if (Build.VERSION.SDK_INT >= 29) {{
+                              }
+                              is CellInfoNr -> {
+                                  if (Build.VERSION.SDK_INT >= 29) {
                                       val id = target.cellIdentity as? CellIdentityNr ?: return null
                                       val nci = id.nci
                                       val tac = id.tac
@@ -198,19 +198,19 @@ jobs:
                                           "radio" to "NR",
                                           "mcc" to id.mccString,
                                           "mnc" to id.mncString,
-                                          "tac" to tac.takeIf {{ it != Int.MAX_VALUE }},
+                                          "tac" to tac.takeIf { it != Int.MAX_VALUE },
                                           "cid" to nci,
                                           "dbm" to target.cellSignalStrength.dbm,
-                                          "cell_key" to "${{id.mccString ?: ""}}:${{id.mncString ?: ""}}:${{tac.takeIf {{ it != Int.MAX_VALUE }} ?: ""}}:$nci"
+                                          "cell_key" to "${id.mccString ?: ""}:${id.mncString ?: ""}:${tac.takeIf { it != Int.MAX_VALUE } ?: ""}:$nci"
                                       )
-                                  }} else null
-                              }}
+                                  } else null
+                              }
                               else -> null
-                          }}
-                      }}
-                  }}
+                          }
+                      }
+                  }
                   """)
-              ma.write_text(kotlin_src, encoding="utf-8")
+              ma.write_text(kotlin_src.replace("__PKG__", pkg_line), encoding="utf-8")
 
           has_ks = os.environ.get("HAS_KEYSTORE") == "true"
 
