@@ -398,8 +398,9 @@ def admin_list_daily_tasks(
         status_filter=status,
     )
 
-    # Determine employees who checked in on check_date (effective_date or today) and have 0 tasks logged
-    check_date = effective_date or today_str
+    # Determine employees who checked in on check_date (effective_date, single selected day, or today) and have 0 tasks logged
+    single_filter_date = date_from if (date_from and date_to and date_from == date_to) else None
+    check_date = effective_date or single_filter_date or today_str
     checked_in_ids = _get_checked_in_employee_ids_for_date(db, check_date, tz_offset)
     logged_on_check_date_ids = {
         r[0]

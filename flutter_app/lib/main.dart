@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:http/http.dart' as http;
@@ -551,7 +552,15 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         validQr = scannedQrToken;
       }
 
-      // 4. Submit Punch to Server-Side Anti-Cheat Pipeline
+      // 4. Compute HMAC-SHA256 Request Signature & Submit Punch to Server-Side Anti-Cheat Pipeline
+      String? deviceSignature;
+      if (deviceToken != null && deviceToken.isNotEmpty) {
+        final canonical =
+            '$nonce|$punchType|${telemetry.latitude.toStringAsFixed(6)}|${telemetry.longitude.toStringAsFixed(6)}|${telemetry.deviceFingerprint}';
+        final hmac = Hmac(sha256, utf8.encode(deviceToken));
+        deviceSignature = hmac.convert(utf8.encode(canonical)).toString();
+      }
+
       final punchRes = await http
           .post(
             Uri.parse('$serverUrl/api/v1/attendance/punch'),
@@ -562,6 +571,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               'nonce': nonce,
               'device_fingerprint': telemetry.deviceFingerprint,
               'device_token': deviceToken,
+              'device_signature': deviceSignature,
               'auth_method': chosenMethod,
               'device_biometric_verified': deviceBioVerified,
               'device_biometric_type': deviceBioVerified ? 'native_local_auth' : null,
@@ -572,6 +582,13 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               'longitude': telemetry.longitude,
               'gps_accuracy_meters': telemetry.accuracy,
               'is_mock_location': telemetry.isMockLocation,
+              'client_platform': telemetry.osName,
+              'gps_altitude': telemetry.altitude,
+              'gps_speed': telemetry.speed,
+              'gps_heading': telemetry.heading,
+              'gps_fix_timestamp_ms': telemetry.timestampMs,
+              'gps_samples': telemetry.gpsSamples,
+              'device_security_flags': telemetry.securityFlags,
               'wifi_bssid': telemetry.wifiBssid,
               'qr_token': validQr,
               'client_timestamp': DateTime.now().toUtc().toIso8601String(),

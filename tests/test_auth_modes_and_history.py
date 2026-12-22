@@ -112,6 +112,7 @@ def setup_auth_mode_db():
             "REQUIRE_WIFI_OR_BEACON": False,
             "PREVENT_DUPLICATE_PUNCH": True,
             "PUNCH_AUTH_MODE": "FACE",
+            "STRICT_ANTI_SPOOF_ENABLED": False,
         },
     )
 

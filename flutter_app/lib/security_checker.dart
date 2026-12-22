@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:network_info_plus/network_info_plus.dart';
@@ -10,7 +11,13 @@ class DeviceTelemetry {
   final double latitude;
   final double longitude;
   final double accuracy;
+  final double altitude;
+  final double speed;
+  final double heading;
+  final int timestampMs;
+  final List<Map<String, dynamic>> gpsSamples;
   final bool isMockLocation;
+  final Map<String, dynamic> securityFlags;
   final String? wifiBssid;
   final String deviceFingerprint;
   final String osName;
@@ -21,7 +28,13 @@ class DeviceTelemetry {
     required this.latitude,
     required this.longitude,
     required this.accuracy,
+    required this.altitude,
+    required this.speed,
+    required this.heading,
+    required this.timestampMs,
+    required this.gpsSamples,
     required this.isMockLocation,
+    required this.securityFlags,
     this.wifiBssid,
     required this.deviceFingerprint,
     required this.osName,
@@ -112,7 +125,63 @@ class SecurityChecker {
     return {"os_name": "mobile", "os_version": "1.0", "device_model": "Mobile Device"};
   }
 
-  /// Requests location permission cleanly and collects genuine GPS + Anti-Mock + Wi-Fi BSSID
+  static bool _detectRootOrJailbreak() {
+    final suspiciousPaths = Platform.isAndroid
+        ? [
+            '/system/app/Superuser.apk',
+            '/sbin/su',
+            '/system/bin/su',
+            '/system/xbin/su',
+            '/data/local/xbin/su',
+            '/data/local/bin/su',
+            '/system/sd/xbin/su',
+            '/data/adb/magisk',
+          ]
+        : Platform.isIOS
+            ? [
+                '/Applications/Cydia.app',
+                '/Applications/Sileo.app',
+                '/Library/MobileSubstrate/MobileSubstrate.dylib',
+                '/bin/bash',
+                '/usr/sbin/sshd',
+                '/etc/apt',
+                '/private/var/lib/apt/',
+              ]
+            : <String>[];
+    for (final p in suspiciousPaths) {
+      try {
+        if (File(p).existsSync() || Directory(p).existsSync()) {
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  static Future<bool> _detectEmulator() async {
+    final deviceInfo = DeviceInfoPlugin();
+    try {
+      if (Platform.isAndroid) {
+        final android = await deviceInfo.androidInfo;
+        if (!android.isPhysicalDevice) return true;
+        final fp = android.fingerprint.toLowerCase();
+        final model = android.model.toLowerCase();
+        if (fp.contains('generic') ||
+            fp.contains('vbox') ||
+            fp.contains('test-keys') ||
+            model.contains('emulator') ||
+            model.contains('android sdk built for')) {
+          return true;
+        }
+      } else if (Platform.isIOS) {
+        final ios = await deviceInfo.iosInfo;
+        if (!ios.isPhysicalDevice) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  /// Requests location permission cleanly and collects multi-sample GPS + Anti-Mock + Security Flags + Wi-Fi BSSID
   static Future<DeviceTelemetry> collectTelemetry() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -130,12 +199,64 @@ class SecurityChecker {
       throw Exception("صلاحية الموقع مرفوضة نهائياً. افتح إعدادات التطبيق وفعّل الموقع.");
     }
 
-    final position = await Geolocator.getCurrentPosition(
+    // Collect 2 sequential high-accuracy GPS readings to detect frozen/static mock GPS streams
+    final pos1 = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.bestForNavigation,
         timeLimit: Duration(seconds: 15),
       ),
     );
+    await Future.delayed(const Duration(milliseconds: 1200));
+    final pos2 = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        timeLimit: Duration(seconds: 15),
+      ),
+    );
+
+    final samples = <Map<String, dynamic>>[
+      {
+        'latitude': pos1.latitude,
+        'longitude': pos1.longitude,
+        'accuracy': pos1.accuracy,
+        'altitude': pos1.altitude,
+        'speed': pos1.speed,
+        'heading': pos1.heading,
+        'is_mocked': pos1.isMocked,
+        'timestamp_ms': pos1.timestamp.millisecondsSinceEpoch,
+      },
+      {
+        'latitude': pos2.latitude,
+        'longitude': pos2.longitude,
+        'accuracy': pos2.accuracy,
+        'altitude': pos2.altitude,
+        'speed': pos2.speed,
+        'heading': pos2.heading,
+        'is_mocked': pos2.isMocked,
+        'timestamp_ms': pos2.timestamp.millisecondsSinceEpoch,
+      },
+    ];
+
+    final isMock = pos1.isMocked || pos2.isMocked || pos2.accuracy <= 0;
+    final isRooted = _detectRootOrJailbreak();
+    final isEmulator = await _detectEmulator();
+
+    final securityFlags = <String, dynamic>{
+      'is_rooted_or_jailbroken': isRooted,
+      'is_emulator': isEmulator,
+      'mock_location_app_detected': isMock,
+    };
+
+    // Read serving Cell Tower ID on Android (Fake GPS apps cannot spoof physical cell towers)
+    if (Platform.isAndroid) {
+      try {
+        const cellChannel = MethodChannel('walaahr/cell_tower');
+        final cellInfo = await cellChannel.invokeMapMethod<String, dynamic>('getCellTower');
+        if (cellInfo != null && cellInfo['cell_key'] != null) {
+          securityFlags['cell_tower'] = cellInfo;
+        }
+      } catch (_) {}
+    }
 
     String? bssid;
     try {
@@ -152,10 +273,16 @@ class SecurityChecker {
     final fp = await getDeviceFingerprint();
 
     return DeviceTelemetry(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracy: position.accuracy,
-      isMockLocation: position.isMocked,
+      latitude: pos2.latitude,
+      longitude: pos2.longitude,
+      accuracy: pos2.accuracy,
+      altitude: pos2.altitude,
+      speed: pos2.speed,
+      heading: pos2.heading,
+      timestampMs: pos2.timestamp.millisecondsSinceEpoch,
+      gpsSamples: samples,
+      isMockLocation: isMock,
+      securityFlags: securityFlags,
       wifiBssid: bssid,
       deviceFingerprint: fp,
       osName: meta["os_name"]!,

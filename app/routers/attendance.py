@@ -25,7 +25,13 @@ from app.security.auth import (
 from app.security.biometric_verifier import BiometricVerifier
 from app.security.device_verifier import DeviceVerifier
 from app.security.face_ai import FaceAIEngine, SFACE_MODEL_VERSION
-from app.security.geo_verifier import GeoVerifier
+from app.security.geo_verifier import GeoAntiSpoofEngine, GeoVerifier, _ip_matches_allowed
+from app.security.geoip_verifier import verify_ip_geo_against_branch
+from app.security.cell_tower_verifier import (
+    extract_cell_tower,
+    learn_branch_cell_tower,
+    verify_cell_tower_against_branch,
+)
 from app.security.rate_limiter import limit_requests
 from app.settings_store import get_runtime_settings
 from app.storage import save_snapshot_from_base64
@@ -538,6 +544,88 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
             rejection_reason=dev_err,
         )
 
+    # Layer 2.2: Block Android PWA/Browser punches (enforce official Android APK for anti-mock GPS protection)
+    if bool(cfg.get("BLOCK_ANDROID_PWA_PUNCH", True)):
+        _os_name = (device.os_name or "").strip().lower()
+        _dev_model = (device.device_model or "").strip().lower()
+        _client_plat = (payload.client_platform or "").strip().lower()
+        if _os_name == "android" and ("pwa" in _dev_model or _client_plat == "web"):
+            pwa_err = (
+                "ANDROID_PWA_BLOCKED: تم إيقاف تسجيل البصمة عبر المتصفح (PWA) لأجهزة أندرويد لمنع التلاعب بالموقع. "
+                "يرجى تحميل التطبيق الرسمي (Android APK) والتواصل مع الإدارة لإعادة ربط جهازك."
+            )
+            db.add(
+                FraudAlert(
+                    employee_id=employee.id,
+                    device_id=device.id,
+                    alert_type="ANDROID_PWA_BLOCKED",
+                    severity="HIGH",
+                    details={
+                        "device_model": device.device_model,
+                        "os_name": device.os_name,
+                        "client_platform": payload.client_platform,
+                    },
+                    client_ip=client_ip,
+                )
+            )
+            db.add(
+                AttendanceLog(
+                    employee_id=employee.id,
+                    device_id=device.id,
+                    punch_type=payload.punch_type,
+                    server_timestamp=server_time,
+                    client_timestamp=payload.client_timestamp,
+                    status="REJECTED",
+                    rejection_reason=pwa_err,
+                    latitude=payload.latitude,
+                    longitude=payload.longitude,
+                    gps_accuracy_meters=payload.gps_accuracy_meters,
+                    is_mock_location_detected=payload.is_mock_location,
+                    auth_method=(payload.auth_method or "FACE").strip().upper(),
+                    device_biometric_verified=bool(payload.device_biometric_verified),
+                    client_ip=client_ip,
+                )
+            )
+            db.commit()
+            return PunchVerificationResponse(
+                success=False,
+                status="REJECTED",
+                server_timestamp=server_time,
+                message="تم إيقاف البصمة عبر المتصفح لأجهزة أندرويد. يرجى استخدام تطبيق Android الرسمي.",
+                rejection_reason=pwa_err,
+            )
+
+    # Layer 2.5: HMAC-SHA256 Request Signature verification (blocks hand-crafted POST requests)
+    sig_ok, sig_err = DeviceVerifier.verify_punch_hmac_signature(
+        device_token=payload.device_token,
+        provided_signature=payload.device_signature,
+        nonce=payload.nonce,
+        punch_type=payload.punch_type,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        device_fingerprint=payload.device_fingerprint,
+        require_signature=bool(cfg.get("REQUIRE_PUNCH_HMAC_SIGNATURE", False)),
+    )
+    if not sig_ok:
+        db.add(
+            FraudAlert(
+                employee_id=employee.id,
+                device_id=device.id,
+                alert_type="REQUEST_SIGNATURE_TAMPERING",
+                severity="CRITICAL",
+                details={"error": sig_err, "client_platform": payload.client_platform},
+                client_ip=client_ip,
+            )
+        )
+        db.commit()
+        return PunchVerificationResponse(
+            success=False,
+            status="REJECTED",
+            server_timestamp=server_time,
+            message="تم رفض البصمة: توقيع الطلب الأمني غير صالح.",
+            rejection_reason=sig_err,
+        )
+
     # Duplicate Punch Guard (prevents double CHECK_IN or CHECK_OUT without CHECK_IN today)
     if bool(cfg["PREVENT_DUPLICATE_PUNCH"]):
         today_start = server_time.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -783,17 +871,156 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
         geo_ok = True
         mission_waived = True
 
+    # Layer 5.5: Server-Side Anti-GPS-Spoofing Risk Engine (Android / iOS / Web)
+    spoof_blocked = False
+    spoof_score = 0
+    spoof_reasons = []
+    spoof_details = {}
+    if bool(cfg.get("STRICT_ANTI_SPOOF_ENABLED", True)) and (geo_ok or payload.is_mock_location):
+        recent_logs = (
+            db.query(AttendanceLog)
+            .filter(
+                AttendanceLog.employee_id == employee.id,
+                AttendanceLog.server_timestamp >= (server_time - timedelta(hours=24)),
+            )
+            .order_by(AttendanceLog.server_timestamp.desc())
+            .limit(10)
+            .all()
+        )
+
+        # Cross-Branch IP Conflict Trap (detects Damietta office IP used to punch at الحفرة!)
+        other_branch_ip_match = None
+        shared_ip_other_branch = None
+        clean_ip = (client_ip or "").strip()
+        is_routable_ip = False
+        if clean_ip and clean_ip.lower() not in ("127.0.0.1", "::1", "localhost", "testclient"):
+            try:
+                import ipaddress as _ipmod
+                _ip_obj = _ipmod.ip_address(clean_ip)
+                is_routable_ip = not (_ip_obj.is_private or _ip_obj.is_loopback or _ip_obj.is_reserved)
+            except ValueError:
+                is_routable_ip = False
+
+        if is_routable_ip and target_branch is not None:
+            other_branches = (
+                db.query(Branch)
+                .filter(Branch.is_active == True, Branch.id != target_branch.id)
+                .all()
+            )
+            for ob in other_branches:
+                if _ip_matches_allowed(clean_ip, ob.allowed_public_ips):
+                    other_branch_ip_match = ob.name
+                    break
+
+            if not other_branch_ip_match and not flags.get("office_ip_matched"):
+                other_ip_log = (
+                    db.query(AttendanceLog)
+                    .options(joinedload(AttendanceLog.branch))
+                    .filter(
+                        AttendanceLog.client_ip == clean_ip,
+                        AttendanceLog.branch_id != None,
+                        AttendanceLog.branch_id != target_branch.id,
+                        AttendanceLog.status == "APPROVED",
+                        AttendanceLog.server_timestamp >= (server_time - timedelta(hours=12)),
+                    )
+                    .order_by(AttendanceLog.server_timestamp.desc())
+                    .first()
+                )
+                if other_ip_log and other_ip_log.branch:
+                    shared_ip_other_branch = other_ip_log.branch.name
+
+        spoof_blocked, spoof_score, spoof_reasons, spoof_msg, spoof_details = GeoAntiSpoofEngine.evaluate(
+            user_lat=payload.latitude,
+            user_lng=payload.longitude,
+            gps_accuracy=payload.gps_accuracy_meters,
+            is_mock_location=payload.is_mock_location,
+            distance_to_branch=distance_m,
+            anchor_flags=flags,
+            client_platform=payload.client_platform or "unknown",
+            gps_altitude=payload.gps_altitude,
+            gps_speed=payload.gps_speed,
+            gps_fix_timestamp_ms=payload.gps_fix_timestamp_ms,
+            gps_samples=payload.gps_samples,
+            device_security_flags=payload.device_security_flags,
+            recent_logs=recent_logs,
+            client_ip=clean_ip,
+            other_branch_ip_match=other_branch_ip_match,
+            shared_ip_other_branch=shared_ip_other_branch,
+            server_time=server_time,
+            min_real_distance_meters=float(cfg.get("MIN_REAL_DISTANCE_METERS", 1.0)),
+            impossible_travel_max_kmh=float(cfg.get("IMPOSSIBLE_TRAVEL_MAX_KMH", 150.0)),
+            max_risk_score=int(cfg.get("MAX_SPOOF_RISK_SCORE", 60)),
+            block_web_without_anchor=bool(cfg.get("BLOCK_WEB_WITHOUT_QR_OR_IP", False)),
+        )
+        # Never waive spoof detection even if employee has an approved mission!
+        if spoof_blocked:
+            geo_ok = False
+            mission_waived = False
+            geo_err = spoof_msg
+
+    # Layer 5.6: GeoIP vs Branch Location comparison (catches broadband/Wi-Fi or VPN spoofing across cities/governorates)
+    geoip_info = None
+    if (
+        geo_ok
+        and not mission_waived
+        and target_branch is not None
+        and bool(cfg.get("GEOIP_CHECK_ENABLED", True))
+        and not flags.get("office_ip_matched")
+        and not flags.get("qr_matched")
+    ):
+        geoip_ok, geoip_err, geoip_info = verify_ip_geo_against_branch(
+            client_ip=client_ip,
+            branch_lat=target_branch.latitude,
+            branch_lng=target_branch.longitude,
+            max_distance_km=float(cfg.get("GEOIP_MAX_DISTANCE_KM", 120.0)),
+            block_proxy_vpn=bool(cfg.get("GEOIP_BLOCK_VPN_PROXY", True)),
+        )
+        if not geoip_ok:
+            geo_ok = False
+            spoof_blocked = True
+            spoof_reasons.append("GEOIP_LOCATION_MISMATCH")
+            spoof_details["geoip"] = geoip_info
+            geo_err = geoip_err
+
+    # Layer 5.7: Cell Tower ID verification (catches Fake GPS even on 4G/5G mobile data!)
+    cell_info = extract_cell_tower(payload.cell_tower, payload.device_security_flags)
+    if (
+        geo_ok
+        and not mission_waived
+        and target_branch is not None
+        and cell_info is not None
+        and bool(cfg.get("CELL_TOWER_CHECK_ENABLED", True))
+    ):
+        cell_ok, cell_err, cell_details = verify_cell_tower_against_branch(
+            db=db,
+            cell=cell_info,
+            target_branch=target_branch,
+            max_distance_km=float(cfg.get("CELL_TOWER_MAX_DISTANCE_KM", 15.0)),
+            opencellid_api_key=str(cfg.get("OPENCELLID_API_KEY") or ""),
+        )
+        if not cell_ok:
+            geo_ok = False
+            spoof_blocked = True
+            spoof_reasons.append("CELL_TOWER_MISMATCH")
+            spoof_details["cell_tower"] = cell_details
+            geo_err = cell_err
+
     if not geo_ok:
+        is_spoof_event = bool(payload.is_mock_location or spoof_blocked)
         db.add(
             FraudAlert(
                 employee_id=employee.id,
                 device_id=device.id,
-                alert_type="MOCK_OR_LOCATION_TAMPERING" if payload.is_mock_location else "LOCATION_OUT_OF_BOUNDS",
-                severity="CRITICAL" if payload.is_mock_location else "MEDIUM",
+                alert_type="GPS_SPOOF_DETECTED" if spoof_blocked else ("MOCK_OR_LOCATION_TAMPERING" if payload.is_mock_location else "LOCATION_OUT_OF_BOUNDS"),
+                severity="CRITICAL" if is_spoof_event else "MEDIUM",
                 details={
                     "error": geo_err,
                     "distance_meters": distance_m,
-                    "is_mock": payload.is_mock_location,
+                    "is_mock": is_spoof_event,
+                    "risk_score": spoof_score,
+                    "risk_reasons": spoof_reasons,
+                    "spoof_details": spoof_details,
+                    "client_platform": payload.client_platform,
                     "client_ip": client_ip,
                     "wifi_bssid": payload.wifi_bssid,
                 },
@@ -814,7 +1041,7 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                 longitude=payload.longitude,
                 gps_accuracy_meters=payload.gps_accuracy_meters,
                 distance_to_branch_meters=distance_m,
-                is_mock_location_detected=payload.is_mock_location,
+                is_mock_location_detected=is_spoof_event,
                 auth_method=req_method,
                 device_biometric_verified=device_bio_ok,
                 face_similarity_score=similarity,
@@ -876,6 +1103,8 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
         client_ip=client_ip,
     )
     db.add(approved_log)
+    if cell_info is not None and target_branch is not None and not mission_waived:
+        learn_branch_cell_tower(db, cell_info, target_branch)
     db.commit()
     db.refresh(approved_log)
 
@@ -897,6 +1126,7 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
         telemetry_details={
             "branch": target_branch.name if target_branch else "مأمورية خارجية",
             "distance_meters": distance_m,
+            "spoof_risk_score": spoof_score,
             "auth_method": req_method,
             "auth_method_ar": AUTH_METHOD_LABELS_AR.get(req_method, req_method),
             "device_biometric_verified": device_bio_ok,

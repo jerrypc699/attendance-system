@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import secrets
 from datetime import datetime, timezone
 from typing import Tuple, Optional
@@ -64,3 +66,42 @@ class DeviceVerifier:
 
         device.last_seen_at = datetime.now(timezone.utc)
         return True, None, device
+
+    @staticmethod
+    def verify_punch_hmac_signature(
+        device_token: Optional[str],
+        provided_signature: Optional[str],
+        nonce: str,
+        punch_type: str,
+        latitude: float,
+        longitude: float,
+        device_fingerprint: str,
+        require_signature: bool = False,
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Verifies HMAC-SHA256 request signature computed over punch payload using device_token.
+        Prevents attackers from sending hand-crafted POST /punch requests via Postman/curl/Python.
+        """
+        if not provided_signature:
+            if require_signature:
+                return (
+                    False,
+                    "REQUEST_SIGNATURE_MISSING: توقيع الطلب الأمني مفقود (يرجى تحديث التطبيق أو استخدام الواجهة الرسمية).",
+                )
+            return True, None
+
+        if not device_token:
+            return False, "REQUEST_SIGNATURE_INVALID: مفتاح التوقيع مفقود."
+
+        canonical = f"{nonce}|{punch_type}|{latitude:.6f}|{longitude:.6f}|{device_fingerprint}"
+        expected = hmac.new(
+            device_token.encode("utf-8"),
+            canonical.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(provided_signature.strip().lower(), expected.lower()):
+            return (
+                False,
+                "REQUEST_SIGNATURE_INVALID: تم رفض الطلب لأن التوقيع الأمني غير مطابق (اشتباه في تلاعب بالطلب).",
+            )
+        return True, None

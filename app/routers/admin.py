@@ -542,6 +542,7 @@ def list_employees(
                 "bound_device_model": e.bound_device.device_model if e.bound_device else None,
                 "bound_device_os": f"{e.bound_device.os_name} {e.bound_device.os_version}" if e.bound_device else None,
                 "is_face_enrolled": e.is_face_enrolled,
+                "face_reference_photo": e.face_reference_photo,
                 "is_activated": bool(e.is_face_enrolled or (e.bound_device_id and not e.enrollment_token_hash)),
                 "face_model_version": e.face_model_version,
                 "punch_auth_mode": e.punch_auth_mode,
@@ -960,19 +961,30 @@ def get_protected_snapshot(month: str, filename: str):
 @router.get("/attendance-logs")
 def get_attendance_logs(
     limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    page: Optional[int] = Query(default=None, ge=1),
+    include_total: bool = Query(default=False),
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     employee_code: Optional[str] = None,
+    search: Optional[str] = None,
+    branch_id: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    q = (
-        db.query(AttendanceLog)
-        .options(joinedload(AttendanceLog.employee), joinedload(AttendanceLog.branch))
-        .order_by(AttendanceLog.server_timestamp.desc())
-    )
+    q = db.query(AttendanceLog)
 
-    if employee_code:
+    joined_emp = False
+    if employee_code and employee_code.strip():
         q = q.join(Employee).filter(Employee.employee_code == employee_code.strip().upper())
+        joined_emp = True
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        if not joined_emp:
+            q = q.join(Employee)
+            joined_emp = True
+        q = q.filter((Employee.employee_code.ilike(term)) | (Employee.full_name.ilike(term)))
+    if branch_id and branch_id.strip():
+        q = q.filter(AttendanceLog.branch_id == branch_id.strip())
     if date_from:
         try:
             dt_from = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
@@ -986,7 +998,16 @@ def get_attendance_logs(
         except ValueError:
             pass
 
-    logs = q.limit(limit).all()
+    eff_offset = (page - 1) * limit if page is not None else offset
+    total = q.count() if include_total else None
+
+    logs = (
+        q.options(joinedload(AttendanceLog.employee), joinedload(AttendanceLog.branch))
+        .order_by(AttendanceLog.server_timestamp.desc())
+        .offset(eff_offset)
+        .limit(limit)
+        .all()
+    )
     result = []
     for l in logs:
         result.append(
@@ -1001,6 +1022,9 @@ def get_attendance_logs(
                 "status": l.status,
                 "rejection_reason": l.rejection_reason,
                 "distance_to_branch_meters": l.distance_to_branch_meters,
+                "latitude": l.latitude,
+                "longitude": l.longitude,
+                "gps_accuracy_meters": l.gps_accuracy_meters,
                 "auth_method": l.auth_method or "FACE",
                 "device_biometric_verified": bool(l.device_biometric_verified),
                 "face_similarity_score": l.face_similarity_score,
@@ -1013,6 +1037,17 @@ def get_attendance_logs(
                 "client_ip": l.client_ip,
             }
         )
+    if include_total:
+        total_pages = max(1, (total + limit - 1) // limit) if total is not None else 1
+        eff_page = page if page is not None else (eff_offset // limit) + 1
+        return {
+            "items": result,
+            "total": total,
+            "page": eff_page,
+            "limit": limit,
+            "offset": eff_offset,
+            "total_pages": total_pages,
+        }
     return result
 
 
@@ -1021,6 +1056,8 @@ def export_attendance_report(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     employee_code: Optional[str] = None,
+    search: Optional[str] = None,
+    branch_id: Optional[str] = None,
     format: str = Query(default="xlsx", pattern="^(xlsx|csv)$"),
     db: Session = Depends(get_db),
 ):
@@ -1040,8 +1077,18 @@ def export_attendance_report(
         .options(joinedload(AttendanceLog.employee), joinedload(AttendanceLog.branch))
         .order_by(AttendanceLog.server_timestamp.desc())
     )
+    joined_emp = False
     if employee_code and employee_code.strip():
         q = q.join(Employee).filter(Employee.employee_code == employee_code.strip().upper())
+        joined_emp = True
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        if not joined_emp:
+            q = q.join(Employee)
+            joined_emp = True
+        q = q.filter((Employee.employee_code.ilike(term)) | (Employee.full_name.ilike(term)))
+    if branch_id and branch_id.strip():
+        q = q.filter(AttendanceLog.branch_id == branch_id.strip())
 
     if date_from:
         try:

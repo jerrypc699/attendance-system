@@ -902,6 +902,9 @@ def test_employee_assigned_branch_enforcement(setup_database):
     headers = _admin_headers()
     fp = "sha256_hardware_fingerprint_employee_1"
 
+    # This test deliberately teleports one employee across Aswan/Cairo/Alexandria in <1s to test branch assignments.
+    client.post("/api/v1/admin/settings", headers=headers, json={"STRICT_ANTI_SPOOF_ENABLED": False})
+
     # Create a second & third active branch far from Cairo HQ (branch-1)
     br2_res = client.post(
         "/api/v1/admin/branches",

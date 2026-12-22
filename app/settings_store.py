@@ -18,6 +18,20 @@ DEFAULT_RUNTIME_SETTINGS: Dict[str, Any] = {
     "WORK_START_TIME": "09:00",
     "LATE_GRACE_MINUTES": 15,
     "PUNCH_AUTH_MODE": "FACE",  # 'FACE' | 'FINGERPRINT' | 'BOTH' | 'ANY'
+    # Strict Anti-GPS-Spoofing Controls
+    "STRICT_ANTI_SPOOF_ENABLED": True,
+    "MIN_REAL_DISTANCE_METERS": 1.0,
+    "IMPOSSIBLE_TRAVEL_MAX_KMH": 150.0,
+    "MAX_SPOOF_RISK_SCORE": 60,
+    "BLOCK_WEB_WITHOUT_QR_OR_IP": False,
+    "BLOCK_ANDROID_PWA_PUNCH": True,
+    "GEOIP_CHECK_ENABLED": True,
+    "GEOIP_MAX_DISTANCE_KM": 120.0,
+    "GEOIP_BLOCK_VPN_PROXY": True,
+    "CELL_TOWER_CHECK_ENABLED": True,
+    "CELL_TOWER_MAX_DISTANCE_KM": 15.0,
+    "OPENCELLID_API_KEY": "",
+    "REQUIRE_PUNCH_HMAC_SIGNATURE": False,
 }
 
 
@@ -53,6 +67,19 @@ def update_runtime_settings(db: Session, updates: Dict[str, Any]) -> Dict[str, A
         "WORK_START_TIME": str,
         "LATE_GRACE_MINUTES": int,
         "PUNCH_AUTH_MODE": lambda v: str(v).strip().upper() if str(v).strip().upper() in ("FACE", "FINGERPRINT", "BOTH", "ANY") else "FACE",
+        "STRICT_ANTI_SPOOF_ENABLED": bool,
+        "MIN_REAL_DISTANCE_METERS": float,
+        "IMPOSSIBLE_TRAVEL_MAX_KMH": float,
+        "MAX_SPOOF_RISK_SCORE": int,
+        "BLOCK_WEB_WITHOUT_QR_OR_IP": bool,
+        "BLOCK_ANDROID_PWA_PUNCH": bool,
+        "GEOIP_CHECK_ENABLED": bool,
+        "GEOIP_MAX_DISTANCE_KM": float,
+        "GEOIP_BLOCK_VPN_PROXY": bool,
+        "CELL_TOWER_CHECK_ENABLED": bool,
+        "CELL_TOWER_MAX_DISTANCE_KM": float,
+        "OPENCELLID_API_KEY": str,
+        "REQUIRE_PUNCH_HMAC_SIGNATURE": bool,
     }
     for key, raw_val in updates.items():
         if key not in type_casters:

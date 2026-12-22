@@ -240,10 +240,20 @@ class PunchVerificationRequest(BaseModel):
     gps_accuracy_meters: float = Field(..., ge=0.0)
     is_mock_location: bool = Field(..., description="Flag from native Android isMock() or iOS indicator")
 
+    # Extended Anti-Spoofing GPS & Platform Telemetry (backward-compatible optional fields)
+    client_platform: Optional[str] = Field(default="unknown", max_length=20)  # 'android' | 'ios' | 'web'
+    gps_altitude: Optional[float] = None
+    gps_speed: Optional[float] = None
+    gps_heading: Optional[float] = None
+    gps_fix_timestamp_ms: Optional[int] = None
+    gps_samples: List[Dict[str, Any]] = Field(default_factory=list)
+    device_security_flags: Dict[str, Any] = Field(default_factory=dict)
+
     # Physical Anchor Telemetry
     wifi_bssid: Optional[str] = None
     beacon_uuid: Optional[str] = None
     qr_token: Optional[str] = None
+    cell_tower: Optional[Dict[str, Any]] = None
 
     client_timestamp: datetime
 

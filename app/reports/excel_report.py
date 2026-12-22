@@ -776,7 +776,15 @@ def build_attendance_excel_workbook(
             "نعم" if l.qr_verified else "--",
             "نعم" if l.wifi_bssid_verified else "--",
             l.client_ip or "--",
-            l.rejection_reason or "--",
+            (
+                f"تم التوقيع في فرع: {l.branch.name}"
+                if (l.status == "APPROVED" and l.branch and l.branch.name)
+                else (
+                    f"[فرع: {l.branch.name}] {l.rejection_reason}"
+                    if (l.branch and l.branch.name and l.rejection_reason and l.branch.name not in l.rejection_reason)
+                    else (l.rejection_reason or "--")
+                )
+            ),
         ]
         for c_idx, val in enumerate(vals, start=1):
             cell = ws3.cell(row=r_idx, column=c_idx, value=val)

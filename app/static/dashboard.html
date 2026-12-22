@@ -495,7 +495,7 @@
                     الفروع والـ QR (<span id="count-branch-tab">0</span>)</button>
                 <button onclick="switchTab('tab-devices')" id="btn-tab-devices"
                     class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">📱
-                    الهواتف المربوطة</button>
+                    الهواتف المربوطة (<span id="count-devices-tab">0</span>)</button>
                 <button onclick="switchTab('tab-logs')" id="btn-tab-logs"
                     class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">📋
                     السجلات والتقارير</button>
@@ -732,10 +732,16 @@
                         <h2 class="text-lg font-bold text-slate-900">📝 المهام اليومية للموظفين</h2>
                         <p class="text-xs text-slate-500">متابعة مهام الموظفين بالوقت والتاريخ الفعلي، رصد من لم يكتب مهامه اليوم، وإضافة التقييم والتعليقات.</p>
                     </div>
-                    <button onclick="exportDailyTasksExcel()"
-                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
-                        <span>📊</span><span>تصدير المهام إلى Excel (.xlsx)</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportDailyTasksPdf()"
+                            class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 transition">
+                            <span>📄</span><span>تصدير تقرير PDF احترافي</span>
+                        </button>
+                        <button onclick="exportDailyTasksExcel()"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 transition">
+                            <span>📊</span><span>تصدير المهام إلى Excel (.xlsx)</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Summary KPIs -->
@@ -918,54 +924,83 @@
             <section id="tab-logs" class="hidden space-y-5">
                 <div
                     class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-end justify-between gap-3">
-                    <div class="flex flex-wrap items-end gap-3">
+                    <div class="flex flex-wrap items-end gap-2.5">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
                             <input id="filter-date-from" type="date"
-                                class="text-xs p-2 rounded-xl border border-slate-300">
+                                class="h-9 text-xs px-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">إلى تاريخ</label>
                             <input id="filter-date-to" type="date"
-                                class="text-xs p-2 rounded-xl border border-slate-300">
+                                class="h-9 text-xs px-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">الموظف</label>
-                            <select id="filter-emp-code"
-                                class="text-xs p-2 rounded-xl border border-slate-300 bg-white min-w-[140px]">
-                                <option value="">كل الموظفين</option>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">الموظف (بحث بالكود أو الاسم)</label>
+                            <div class="relative">
+                                <input id="filter-emp-search" list="filter-emp-datalist" type="text"
+                                    placeholder="اكتب كود الموظف أو الاسم..."
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault();loadLogsFiltered();}"
+                                    class="h-9 text-xs pr-3 pl-8 rounded-xl border border-slate-300 bg-white w-[220px] focus:outline-none focus:border-indigo-500">
+                                <datalist id="filter-emp-datalist"></datalist>
+                                <button type="button" onclick="clearLogEmpSearch()" title="مسح البحث"
+                                    class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] w-5 h-5 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 font-bold transition">✕</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">الفرع</label>
+                            <select id="filter-branch-id" onchange="loadLogsFiltered()"
+                                class="h-9 text-xs px-3 rounded-xl border border-slate-300 bg-white min-w-[160px] focus:outline-none focus:border-indigo-500">
+                                <option value="">كل الفروع</option>
                             </select>
                         </div>
                         <button onclick="loadLogsFiltered()"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">🔍
-                            تصفية</button>
+                            class="h-9 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 rounded-xl inline-flex items-center gap-1.5 shadow-sm transition">
+                            <span>🔍</span><span>تصفية</span>
+                        </button>
                     </div>
                     <button onclick="exportExcelWorkbook()"
-                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+                        class="h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 rounded-xl shadow-sm inline-flex items-center gap-1.5 transition">
                         <span>📊</span><span>تصدير تقرير Excel الاحترافي (.xlsx)</span>
                     </button>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 bg-slate-50 border-b font-bold text-sm">📋 سجل الحضور والانصراف</div>
+                <div id="full-logs-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-bold text-sm">📋 سجل الحضور والانصراف</div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="text-slate-500 font-semibold">عدد السجلات/صفحة:</span>
+                            <select id="logs-page-size" onchange="changeLogsPageSize(this.value)"
+                                class="h-8 px-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="20" selected>20</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-right text-xs">
-                            <thead class="bg-slate-50 text-slate-500 border-b">
+                        <table class="w-full text-xs border-collapse">
+                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
                                 <tr>
-                                    <th class="p-3 text-center">الصورة</th>
-                                    <th class="p-3">الموظف</th>
-                                    <th class="p-3">الفرع</th>
-                                    <th class="p-3">النوع</th>
-                                    <th class="p-3">الحالة</th>
-                                    <th class="p-3">المسافة</th>
-                                    <th class="p-3">تطابق AI</th>
-                                    <th class="p-3">التحقق الإضافي</th>
-                                    <th class="p-3">السبب</th>
-                                    <th class="p-3">التوقيت الرسمي</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[78px]">الصورة</th>
+                                    <th class="px-3 py-3 text-right whitespace-nowrap min-w-[165px]">الموظف</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap min-w-[140px]">الفرع</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[76px]">النوع</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[76px]">الحالة</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[80px]">المسافة</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[78px]">الموقع</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[78px]">تطابق AI</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[95px]">التحقق الإضافي</th>
+                                    <th class="px-3 py-3 text-right whitespace-nowrap min-w-[220px]">السبب</th>
+                                    <th class="px-3 py-3 text-center whitespace-nowrap w-[115px]">التوقيت الرسمي</th>
                                 </tr>
                             </thead>
                             <tbody id="full-logs-body" class="divide-y divide-slate-100"></tbody>
                         </table>
+                    </div>
+                    <div id="logs-pagination-bar" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <span id="logs-pagination-info" class="text-slate-500 font-semibold">عرض 0 سجل</span>
+                        <div id="logs-pagination-controls" class="flex items-center gap-1 flex-wrap"></div>
                     </div>
                 </div>
 
@@ -1076,6 +1111,35 @@
                                 <input id="set-dup-guard" type="checkbox" class="w-4 h-4 accent-indigo-600">
                                 <span>منع تكرار تسجيل الحضور مرتين أو الانصراف بدون حضور</span>
                             </label>
+                            <div class="pt-3 mt-2 border-t border-slate-200 space-y-2.5">
+                                <div class="text-xs font-extrabold text-rose-700">🛡️ مكافحة تزييف الـ GPS الصارمة (Anti-Spoofing)</div>
+                                <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                    <input id="set-anti-spoof" type="checkbox" class="w-4 h-4 accent-rose-600">
+                                    <span>تفعيل محرك كشف تلاعب الـ GPS (المسافة 0م، الإحداثيات الثابتة، الانتقال المستحيل)</span>
+                                </label>
+                                <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                    <input id="set-block-web-no-anchor" type="checkbox" class="w-4 h-4 accent-rose-600">
+                                    <span>منع التوقيع من الويب بدون مسح QR متغير أو الاتصال بـ IP الشركة</span>
+                                </label>
+                                <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                    <input id="set-req-hmac-sig" type="checkbox" class="w-4 h-4 accent-rose-600">
+                                    <span>إلزام التوقيع الأمني للطلبات (HMAC-SHA256) لمنع الإرسال اليدوي بـ Postman/API</span>
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">أقل مسافة طبيعية عن المركز (م)</label>
+                                        <input id="set-min-real-dist" type="number" step="0.5" min="0" max="20" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">أقصى سرعة انتقال مسموحة (كم/س)</label>
+                                        <input id="set-max-travel-kmh" type="number" step="10" min="60" max="600" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1">حد درجة المخاطرة للرفض (0-100)</label>
+                                        <input id="set-max-risk-score" type="number" step="5" min="20" max="100" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <button onclick="saveSettings()"
                             class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl text-xs shadow-lg">
@@ -1160,24 +1224,24 @@
                 </div>
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
                     <div class="font-bold text-emerald-900 text-[11px]">💰 الراتب وتقييم الأداء والبدلات</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">الراتب (ج.م)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">الراتب (ج.م)</label>
                             <input id="e-base-salary" type="number" step="0.01" min="0" value="0"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">تقييم الأداء (%)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">تقييم الأداء (%)</label>
                             <input id="e-perf-rating" type="number" step="0.5" min="0" max="100" value="0"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">بدل يومي (ج.م)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">بدل يومي (ج.م)</label>
                             <input id="e-daily-allowance" type="number" step="0.01" min="0" value="0"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-emerald-700 mb-0.5">بدل شهري (ج.م)</label>
+                            <label class="block text-[10px] font-bold text-emerald-700 mb-1 text-center whitespace-nowrap">بدل شهري (ج.م)</label>
                             <input id="e-monthly-allowance" type="number" step="0.01" min="0" value="0"
                                 class="w-full p-2 rounded-xl border border-emerald-300 bg-white text-center font-bold text-emerald-900">
                         </div>
@@ -1185,24 +1249,24 @@
                 </div>
                 <div id="emp-balances-group" class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2">
                     <div class="font-bold text-indigo-900 text-[11px]">📊 أرصدة الإجازات السنوية والأذونات الشهرية</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">اعتيادي (أيام)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">اعتيادي (أيام)</label>
                             <input id="e-bal-annual" type="number" step="0.5" min="0" max="365" value="21"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">عارضة (أيام)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">عارضة (أيام)</label>
                             <input id="e-bal-casual" type="number" step="0.5" min="0" max="60" value="6"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">مرضي (أيام)</label>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1 text-center whitespace-nowrap">مرضي (أيام)</label>
                             <input id="e-bal-sick" type="number" step="0.5" min="0" max="365" value="15"
                                 class="w-full p-2 rounded-xl border border-slate-300 bg-white text-center font-bold">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-purple-700 mb-0.5">أذونات/شهر (ساعة)</label>
+                            <label class="block text-[10px] font-bold text-purple-700 mb-1 text-center whitespace-nowrap" title="أذونات شهرية (بالساعة)">أذونات (ساعة)</label>
                             <input id="e-bal-perm" type="number" step="0.5" min="0" max="100" value="4"
                                 class="w-full p-2 rounded-xl border border-purple-300 bg-white text-center font-bold text-purple-900">
                         </div>
@@ -1968,11 +2032,12 @@
             }
             const selectedPerfMonth = perfMonthInput ? perfMonthInput.value : '';
             const empUrl = selectedPerfMonth ? `/api/v1/admin/employees?month=${encodeURIComponent(selectedPerfMonth)}` : '/api/v1/admin/employees';
-            const [net, branches, employees, logs, frauds, devices, settings, hrReqData] = await Promise.all([
+            const [net, branches, employees, logs, logsPaged, frauds, devices, settings, hrReqData] = await Promise.all([
                 safeJson('/api/v1/admin/network-info', {}),
                 safeJson('/api/v1/admin/branches', []),
                 safeJson(empUrl, []),
                 safeJson('/api/v1/admin/attendance-logs?limit=100', []),
+                safeJson(`/api/v1/admin/attendance-logs?limit=${logsPageSize}&page=1&include_total=true`, { items: [], total: 0, page: 1, total_pages: 1 }),
                 safeJson('/api/v1/admin/fraud-alerts?limit=100', []),
                 safeJson('/api/v1/admin/devices', []),
                 safeJson('/api/v1/admin/settings', null),
@@ -2007,6 +2072,7 @@
             renderBranches(branches);
             renderDevices(devices);
             renderLogs(logs);
+            applyPagedLogs(logsPaged);
             renderFrauds(frauds);
             if (settings) renderSettings(settings);
         }
@@ -2092,7 +2158,11 @@
             const empOpts = list.map(e =>
                 `<option value="${escapeHtml(e.employee_code)}">${escapeHtml(e.full_name)} (${escapeHtml(e.employee_code)})</option>`
             ).join('');
-            ['filter-emp-code', 'req-filter-emp'].forEach(id => {
+            const dl = document.getElementById('filter-emp-datalist');
+            if (dl) {
+                dl.innerHTML = empOpts;
+            }
+            ['req-filter-emp'].forEach(id => {
                 const sel = document.getElementById(id);
                 if (sel) {
                     const cur = sel.value;
@@ -2187,6 +2257,9 @@
                             <div class="text-[10px]">
                                 ${e.bound_device_id ? `<span class="text-indigo-700 font-bold">📱 ${escapeHtml(e.bound_device_model || 'مربوط')}</span>` : '<span class="text-slate-400">غير مربوط</span>'}
                             </div>
+                            ${e.is_face_enrolled && e.face_reference_photo
+                        ? `<button onclick="openProtectedPhoto('${escapeHtml(e.face_reference_photo)}', '${escapeHtml(e.full_name)}', 'صورة الوجه المرجعية (التفعيل)')" class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-lg font-bold text-[10px] border border-indigo-200 whitespace-nowrap transition"><span>📷</span><span>عرض الصورة</span></button>`
+                        : ''}
                         </div>
                     </td>
                     <td class="py-3 px-4 align-middle">
@@ -2446,6 +2519,14 @@
         }
 
         function renderBranches(list) {
+            const logBranchSel = document.getElementById('filter-branch-id');
+            if (logBranchSel) {
+                const curB = logBranchSel.value;
+                logBranchSel.innerHTML = '<option value="">كل الفروع</option>' + (list || []).map(b =>
+                    `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`
+                ).join('');
+                logBranchSel.value = curB;
+            }
             const tbody = document.getElementById('branches-table-body');
             if (!list.length) {
                 tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد فروع مسجلة</td></tr>';
@@ -2468,6 +2549,8 @@
         }
 
         function renderDevices(list) {
+            const devCountEl = document.getElementById('count-devices-tab');
+            if (devCountEl) devCountEl.innerText = (list || []).length;
             const tbody = document.getElementById('devices-table-body');
             if (!list.length) {
                 tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد أجهزة مسجلة</td></tr>';
@@ -2501,7 +2584,6 @@
 
         function renderLogs(list) {
             const qBody = document.getElementById('quick-logs-body');
-            const fBody = document.getElementById('full-logs-body');
 
             const approved = list.filter(l => l.status === 'APPROVED');
             qBody.innerHTML = approved.length ? approved.slice(0, 8).map(l => `
@@ -2513,6 +2595,11 @@
                     <td class="py-2 px-2 text-center align-middle font-mono">${formatLocalDateTimeStack(l.server_timestamp)}</td>
                 </tr>
             `).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد بصمات معتمدة</td></tr>';
+        }
+
+        function renderFullLogs(list) {
+            const fBody = document.getElementById('full-logs-body');
+            if (!fBody) return;
 
             fBody.innerHTML = list.length ? list.map(l => {
                 const anchors = [];
@@ -2522,24 +2609,58 @@
                 if (l.office_ip_verified) anchors.push('IP✅');
                 if (l.qr_verified) anchors.push('QR✅');
                 if (l.wifi_bssid_verified) anchors.push('WiFi✅');
+                const hasBranch = l.branch_name && l.branch_name !== '--';
+                let reasonHtml = '<span class="text-slate-400">--</span>';
+                if (l.status === 'APPROVED') {
+                    reasonHtml = hasBranch
+                        ? `<span class="text-emerald-700 font-semibold">تم التوقيع في فرع: ${escapeHtml(l.branch_name)}</span>`
+                        : (l.rejection_reason ? `<span class="text-slate-600">${escapeHtml(l.rejection_reason)}</span>` : '<span class="text-slate-400">--</span>');
+                } else {
+                    const rawReason = l.rejection_reason || '--';
+                    const reasonWithBranch = (hasBranch && !rawReason.includes(l.branch_name))
+                        ? `[فرع: ${l.branch_name}] ${rawReason}`
+                        : rawReason;
+                    reasonHtml = `<span class="text-rose-600">${escapeHtml(reasonWithBranch)}</span>`;
+                }
                 return `
-                <tr class="hover:bg-slate-50">
-                    <td class="p-3 text-center">
+                <tr class="even:bg-slate-50/40 hover:bg-indigo-50/30 transition-colors">
+                    <td class="px-3 py-2.5 text-center align-middle whitespace-nowrap">
                         ${l.face_snapshot
-                        ? `<button onclick="openProtectedPhoto('${escapeHtml(l.face_snapshot)}', '${escapeHtml(l.employee_name)}', '${escapeHtml(formatLocalDateTime(l.server_timestamp))}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg font-bold text-[10px]">📷 عرض</button>`
-                        : '<span class="text-slate-400 text-[10px]">--</span>'}
+                        ? `<button onclick="openProtectedPhoto('${escapeHtml(l.face_snapshot)}', '${escapeHtml(l.employee_name)}', '${escapeHtml(formatLocalDateTime(l.server_timestamp))}')" class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg font-bold text-[10px] whitespace-nowrap transition"><span>📷</span><span>عرض</span></button>`
+                        : '<span class="text-slate-300 text-[11px]">--</span>'}
                     </td>
-                    <td class="p-3 font-bold text-slate-800">${escapeHtml(l.employee_name)}</td>
-                    <td class="p-3 text-slate-500">${escapeHtml(l.branch_name)}</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${l.punch_type === 'CHECK_IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${l.punch_type === 'CHECK_IN' ? 'حضور' : 'انصراف'}</span></td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${l.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${l.status === 'APPROVED' ? 'مقبول' : 'مرفوض'}</span></td>
-                    <td class="p-3 font-mono">${l.distance_to_branch_meters != null ? Math.round(l.distance_to_branch_meters) + 'م' : '--'}</td>
-                    <td class="p-3 font-mono font-bold">${l.face_similarity_score != null ? (l.face_similarity_score * 100).toFixed(1) + '%' : '--'}</td>
-                    <td class="p-3 font-mono text-[10px] text-emerald-700 font-bold">${anchors.join(' ') || '--'}</td>
-                    <td class="p-3 text-rose-600 text-[11px]">${escapeHtml(l.rejection_reason || '--')}</td>
-                    <td class="p-3 font-mono text-slate-400">${formatLocalDateTime(l.server_timestamp)}</td>
+                    <td class="px-3 py-2.5 text-right align-middle">
+                        <div class="font-bold text-slate-800 whitespace-nowrap">${escapeHtml(l.employee_name)}</div>
+                        ${l.employee_code ? `<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold leading-none">${escapeHtml(l.employee_code)}</span>` : ''}
+                    </td>
+                    <td class="px-3 py-2.5 text-center align-middle text-slate-600 font-medium whitespace-nowrap">${escapeHtml(l.branch_name)}</td>
+                    <td class="px-3 py-2.5 text-center align-middle whitespace-nowrap"><span class="inline-block min-w-[54px] px-2 py-0.5 rounded-md font-bold text-[10px] ${l.punch_type === 'CHECK_IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${l.punch_type === 'CHECK_IN' ? 'حضور' : 'انصراف'}</span></td>
+                    <td class="px-3 py-2.5 text-center align-middle whitespace-nowrap">${(() => {
+                        if (l.status === 'APPROVED') return '<span class="inline-block min-w-[54px] px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800">مقبول</span>';
+                        const isSpoof = l.is_mock_location_detected || /GPS_SPOOF|MOCK_GPS|REQUEST_SIGNATURE/.test(l.rejection_reason || '');
+                        return isSpoof
+                            ? '<span class="inline-block px-2 py-0.5 rounded-full font-extrabold text-[10px] bg-rose-600 text-white shadow-sm">🚨 تلاعب GPS</span>'
+                            : '<span class="inline-block min-w-[54px] px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800">مرفوض</span>';
+                    })()}</td>
+                    <td class="px-3 py-2.5 text-center align-middle font-mono text-slate-700 whitespace-nowrap">${l.distance_to_branch_meters != null ? Math.round(l.distance_to_branch_meters) + 'م' : '--'}</td>
+                    <td class="px-3 py-2.5 text-center align-middle whitespace-nowrap">${(() => {
+                        const lat = Number(l.latitude);
+                        const lng = Number(l.longitude);
+                        const hasCoords = l.latitude != null && l.longitude != null && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+                        if (!hasCoords) return '<span class="text-slate-300 text-[11px]">--</span>';
+                        const acc = l.gps_accuracy_meters != null && Number.isFinite(Number(l.gps_accuracy_meters))
+                            ? ` • دقة ±${Math.round(Number(l.gps_accuracy_meters))}م`
+                            : '';
+                        const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lng}`)}`;
+                        const titleText = `${lat.toFixed(6)}, ${lng.toFixed(6)}${acc}`;
+                        return `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(titleText)}" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-700 px-2 py-1 rounded-lg font-bold text-[10px] whitespace-nowrap transition"><span>📍</span><span>خريطة</span></a>`;
+                    })()}</td>
+                    <td class="px-3 py-2.5 text-center align-middle font-mono font-bold text-slate-800 whitespace-nowrap">${l.face_similarity_score != null ? (l.face_similarity_score * 100).toFixed(1) + '%' : '--'}</td>
+                    <td class="px-3 py-2.5 text-center align-middle font-mono text-[10px] text-emerald-700 font-bold whitespace-nowrap">${anchors.join(' ') || '--'}</td>
+                    <td class="px-3 py-2.5 text-right align-middle text-[11px] leading-relaxed max-w-[320px]">${reasonHtml}</td>
+                    <td class="px-3 py-2.5 text-center align-middle font-mono whitespace-nowrap">${formatLocalDateTimeStack(l.server_timestamp)}</td>
                 </tr>`;
-            }).join('') : '<tr><td colspan="10" class="p-6 text-center text-slate-400">لا توجد سجلات</td></tr>';
+            }).join('') : '<tr><td colspan="11" class="p-6 text-center text-slate-400">لا توجد سجلات</td></tr>';
         }
 
         function renderFrauds(list) {
@@ -2588,6 +2709,18 @@
             document.getElementById('set-req-ai').checked = !!s.REQUIRE_SERVER_FACE_AI;
             document.getElementById('set-req-anchor').checked = !!s.REQUIRE_WIFI_OR_BEACON;
             document.getElementById('set-dup-guard').checked = !!s.PREVENT_DUPLICATE_PUNCH;
+            const antiSpoofEl = document.getElementById('set-anti-spoof');
+            if (antiSpoofEl) antiSpoofEl.checked = s.STRICT_ANTI_SPOOF_ENABLED !== false;
+            const blockWebEl = document.getElementById('set-block-web-no-anchor');
+            if (blockWebEl) blockWebEl.checked = !!s.BLOCK_WEB_WITHOUT_QR_OR_IP;
+            const reqHmacEl = document.getElementById('set-req-hmac-sig');
+            if (reqHmacEl) reqHmacEl.checked = !!s.REQUIRE_PUNCH_HMAC_SIGNATURE;
+            const minDistEl = document.getElementById('set-min-real-dist');
+            if (minDistEl) minDistEl.value = s.MIN_REAL_DISTANCE_METERS ?? 1.0;
+            const maxTravelEl = document.getElementById('set-max-travel-kmh');
+            if (maxTravelEl) maxTravelEl.value = s.IMPOSSIBLE_TRAVEL_MAX_KMH ?? 150;
+            const maxRiskEl = document.getElementById('set-max-risk-score');
+            if (maxRiskEl) maxRiskEl.value = s.MAX_SPOOF_RISK_SCORE ?? 60;
         }
 
         // ==================== ACTIONS ====================
@@ -3022,28 +3155,122 @@
             else showToast(data.detail || 'فشل حذف الهاتف', true);
         }
 
-        async function loadLogsFiltered() {
+        function _appendLogEmpFilterParam(qs) {
+            const raw = (document.getElementById('filter-emp-search')?.value || '').trim();
+            if (!raw) return;
+            const exact = (typeof cachedEmployees !== 'undefined' ? cachedEmployees : []).find(
+                e => (e.employee_code || '').toUpperCase() === raw.toUpperCase()
+            );
+            if (exact) {
+                qs.set('employee_code', exact.employee_code);
+            } else {
+                qs.set('search', raw);
+            }
+        }
+
+        function clearLogEmpSearch() {
+            const el = document.getElementById('filter-emp-search');
+            if (el) el.value = '';
+            loadLogsFiltered();
+        }
+
+        let logsCurrentPage = 1;
+        let logsPageSize = 20;
+        let logsTotalCount = 0;
+        let logsTotalPages = 1;
+
+        function applyPagedLogs(data) {
+            const items = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+            logsTotalCount = Array.isArray(data) ? items.length : Number(data?.total ?? items.length);
+            logsCurrentPage = Array.isArray(data) ? 1 : Math.max(1, Number(data?.page ?? 1));
+            logsTotalPages = Array.isArray(data) ? 1 : Math.max(1, Number(data?.total_pages ?? 1));
+            renderFullLogs(items);
+            renderLogsPagination(items.length);
+        }
+
+        function renderLogsPagination(currentCount) {
+            const infoEl = document.getElementById('logs-pagination-info');
+            const ctrlEl = document.getElementById('logs-pagination-controls');
+            if (!infoEl || !ctrlEl) return;
+
+            if (!logsTotalCount) {
+                infoEl.innerText = 'لا توجد سجلات';
+                ctrlEl.innerHTML = '';
+                return;
+            }
+            const start = (logsCurrentPage - 1) * logsPageSize + 1;
+            const end = Math.min(logsTotalCount, start + currentCount - 1);
+            infoEl.innerText = `عرض ${start}–${end} من أصل ${logsTotalCount} سجل (صفحة ${logsCurrentPage} من ${logsTotalPages})`;
+
+            const btnBase = 'h-8 min-w-[32px] px-2.5 rounded-lg font-bold text-[11px] border transition';
+            const btnIdle = `${btnBase} bg-white hover:bg-indigo-50 text-slate-700 border-slate-300`;
+            const btnActive = `${btnBase} bg-indigo-600 text-white border-indigo-600 shadow-sm`;
+            const btnDisabled = `${btnBase} bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed`;
+
+            const pages = [];
+            const maxVisible = 5;
+            if (logsTotalPages <= maxVisible + 2) {
+                for (let p = 1; p <= logsTotalPages; p++) pages.push(p);
+            } else {
+                pages.push(1);
+                const left = Math.max(2, logsCurrentPage - 1);
+                const right = Math.min(logsTotalPages - 1, logsCurrentPage + 1);
+                if (left > 2) pages.push('...');
+                for (let p = left; p <= right; p++) pages.push(p);
+                if (right < logsTotalPages - 1) pages.push('...');
+                pages.push(logsTotalPages);
+            }
+
+            const prevBtn = `<button ${logsCurrentPage <= 1 ? 'disabled' : `onclick="loadLogsFiltered(${logsCurrentPage - 1}, true)"`} class="${logsCurrentPage <= 1 ? btnDisabled : btnIdle}">السابق</button>`;
+            const nextBtn = `<button ${logsCurrentPage >= logsTotalPages ? 'disabled' : `onclick="loadLogsFiltered(${logsCurrentPage + 1}, true)"`} class="${logsCurrentPage >= logsTotalPages ? btnDisabled : btnIdle}">التالي</button>`;
+            const pageBtns = pages.map(p => p === '...'
+                ? `<span class="px-1 text-slate-400 font-bold">…</span>`
+                : `<button onclick="loadLogsFiltered(${p}, true)" class="${p === logsCurrentPage ? btnActive : btnIdle}">${p}</button>`
+            ).join('');
+
+            ctrlEl.innerHTML = prevBtn + pageBtns + nextBtn;
+        }
+
+        function changeLogsPageSize(val) {
+            const parsed = parseInt(val, 10);
+            logsPageSize = [20, 50, 100].includes(parsed) ? parsed : 20;
+            loadLogsFiltered(1, true);
+        }
+
+        async function loadLogsFiltered(page = 1, scrollToTop = false) {
+            const targetPage = Math.max(1, parseInt(page, 10) || 1);
             const df = document.getElementById('filter-date-from').value;
             const dt = document.getElementById('filter-date-to').value;
-            const ec = document.getElementById('filter-emp-code')?.value || '';
-            const qs = new URLSearchParams({ limit: '200' });
+            const bid = document.getElementById('filter-branch-id')?.value || '';
+            const qs = new URLSearchParams({
+                limit: String(logsPageSize),
+                page: String(targetPage),
+                include_total: 'true'
+            });
             if (df) qs.set('date_from', df);
             if (dt) qs.set('date_to', dt);
-            if (ec) qs.set('employee_code', ec);
+            if (bid) qs.set('branch_id', bid);
+            _appendLogEmpFilterParam(qs);
             const res = await apiFetch('/api/v1/admin/attendance-logs?' + qs.toString());
-            const logs = await res.json();
-            renderLogs(logs);
-            showToast(`تم عرض ${logs.length} سجل`);
+            if (!res.ok) return showToast('تعذر تحميل السجلات', true);
+            const data = await res.json();
+            applyPagedLogs(data);
+            if (scrollToTop) {
+                document.getElementById('full-logs-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                showToast(`تم العثور على ${logsTotalCount} سجل`);
+            }
         }
 
         async function exportExcelWorkbook() {
             const df = document.getElementById('filter-date-from').value;
             const dt = document.getElementById('filter-date-to').value;
-            const ec = document.getElementById('filter-emp-code')?.value || '';
+            const bid = document.getElementById('filter-branch-id')?.value || '';
             const qs = new URLSearchParams({ format: 'xlsx' });
             if (df) qs.set('date_from', df);
             if (dt) qs.set('date_to', dt);
-            if (ec) qs.set('employee_code', ec);
+            if (bid) qs.set('branch_id', bid);
+            _appendLogEmpFilterParam(qs);
             showToast('⏳ جاري تجهيز ملف Excel الاحترافي...');
             const res = await apiFetch('/api/v1/admin/reports/export?' + qs.toString());
             if (!res.ok) return showToast('تعذر تصدير تقرير Excel', true);
@@ -3244,6 +3471,564 @@
             showToast('✅ تم تحميل تقرير المهام اليومية (Excel) بنجاح!');
         }
 
+        function _formatMinutesAr(totalMinutes) {
+            const mins = Math.max(0, parseInt(totalMinutes || 0, 10));
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `${h} س ${m} د`;
+            if (h > 0) return `${h} س`;
+            return `${m} د`;
+        }
+
+        async function exportDailyTasksPdf() {
+            const dfEl = document.getElementById('task-filter-from');
+            const dtEl = document.getElementById('task-filter-to');
+            const empEl = document.getElementById('task-filter-emp');
+            const stEl = document.getElementById('task-filter-status');
+
+            const df = dfEl?.value || '';
+            const dt = dtEl?.value || '';
+            const ec = empEl?.value || '';
+            const st = stEl?.value || '';
+
+            const qs = new URLSearchParams();
+            if (df) qs.set('date_from', df);
+            if (dt) qs.set('date_to', dt);
+            if (ec) qs.set('employee_code', ec);
+            if (st) qs.set('status', st);
+
+            showToast('⏳ جاري تجهيز تقرير PDF الاحترافي...');
+            let data;
+            try {
+                const res = await apiFetch('/api/v1/admin/tasks?' + qs.toString());
+                data = await res.json();
+                if (!res.ok) return showToast(data.detail || 'تعذر تحميل بيانات التقرير', true);
+            } catch (e) {
+                return showToast('تعذر الاتصال بالسيرفر لتجهيز التقرير', true);
+            }
+
+            const tasks = data.tasks || [];
+            const s = data.summary || {};
+            const allMissing = data.missing_employees || [];
+            const missing = ec ? allMissing.filter(m => m.employee_code === ec) : allMissing;
+
+            const statusLabels = {
+                '': 'كل الحالات',
+                'COMPLETED': 'مكتملة',
+                'IN_PROGRESS': 'قيد التنفيذ',
+                'POSTPONED': 'مؤجلة'
+            };
+            const empLabel = ec
+                ? (empEl.options[empEl.selectedIndex]?.text || ec)
+                : 'كل الموظفين';
+            const periodLabel = (df && dt)
+                ? (df === dt ? df : `من ${df} إلى ${dt}`)
+                : (df ? `من ${df}` : (dt ? `حتى ${dt}` : (data.today_date || 'اليوم')));
+            const statusLabel = statusLabels[st] || st;
+
+            const now = new Date();
+            const issuedAt = now.toLocaleString('ar-EG', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+            const reportRef = `TSK-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const totalTasks = Number(s.total_tasks || tasks.length || 0);
+            const completedTasks = Number(s.completed_tasks || 0);
+            const inProgressTasks = Number(s.in_progress_tasks || 0);
+            const postponedTasks = Number(s.postponed_tasks || 0);
+            const totalMinutes = Number(s.total_minutes || 0);
+            const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            // Build per-employee breakdown (useful when more than 1 employee or multiple tasks)
+            const empStatsMap = new Map();
+            tasks.forEach(t => {
+                const key = t.employee_code || t.employee_name || 'unknown';
+                if (!empStatsMap.has(key)) {
+                    empStatsMap.set(key, {
+                        code: t.employee_code || '',
+                        name: t.employee_name || 'غير معروف',
+                        dept: t.employee_department || 'العام',
+                        total: 0,
+                        completed: 0,
+                        inProgress: 0,
+                        postponed: 0,
+                        minutes: 0,
+                        ratingSum: 0,
+                        ratingCount: 0
+                    });
+                }
+                const entry = empStatsMap.get(key);
+                entry.total += 1;
+                if (t.status === 'COMPLETED') entry.completed += 1;
+                else if (t.status === 'IN_PROGRESS') entry.inProgress += 1;
+                else entry.postponed += 1;
+                entry.minutes += Number(t.duration_minutes || 0);
+                if (t.manager_rating !== null && t.manager_rating !== undefined && t.manager_rating !== '') {
+                    entry.ratingSum += Number(t.manager_rating);
+                    entry.ratingCount += 1;
+                }
+            });
+            const empStats = Array.from(empStatsMap.values()).sort((a, b) => b.minutes - a.minutes || b.total - a.total);
+
+            const empBreakdownHtml = (!ec && empStats.length > 0) ? `
+                <div class="section">
+                    <div class="section-title">ملخص أداء الموظفين حسب الفلتر</div>
+                    <table class="data-table compact">
+                        <thead>
+                            <tr>
+                                <th style="width:36px">#</th>
+                                <th>الموظف</th>
+                                <th>القسم / الوظيفة</th>
+                                <th style="width:76px;text-align:center">إجمالي المهام</th>
+                                <th style="width:68px;text-align:center">مكتملة</th>
+                                <th style="width:82px;text-align:center">قيد التنفيذ</th>
+                                <th style="width:68px;text-align:center">مؤجلة</th>
+                                <th style="width:94px;text-align:center">إجمالي الوقت</th>
+                                <th style="width:84px;text-align:center">متوسط التقييم</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${empStats.map((e, i) => `
+                                <tr>
+                                    <td class="center muted">${i + 1}</td>
+                                    <td><strong>${escapeHtml(e.name)}</strong> <span class="muted">(${escapeHtml(e.code)})</span></td>
+                                    <td>${escapeHtml(e.dept)}</td>
+                                    <td class="center"><strong>${e.total}</strong></td>
+                                    <td class="center text-emerald">${e.completed}</td>
+                                    <td class="center text-amber">${e.inProgress}</td>
+                                    <td class="center muted">${e.postponed}</td>
+                                    <td class="center text-indigo"><strong>${_formatMinutesAr(e.minutes)}</strong></td>
+                                    <td class="center">${e.ratingCount > 0 ? `${(e.ratingSum / e.ratingCount).toFixed(1)} / 5` : '<span class="muted">—</span>'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            ` : '';
+
+            const missingHtml = (missing.length > 0 && (!st || st === '')) ? `
+                <div class="missing-box">
+                    <div class="missing-title">⚠ موظفون سجلوا حضوراً ولم يكتبوا أي مهام في يوم (${escapeHtml(data.check_date || '')}) — العدد: ${missing.length}</div>
+                    <div class="chips">
+                        ${missing.map(m => `<span class="chip">${escapeHtml(m.full_name)} <small>(${escapeHtml(m.employee_code)} • ${escapeHtml(m.department)})</small></span>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            const taskRowsHtml = tasks.length > 0 ? tasks.map((t, idx) => {
+                const stCls = t.status === 'COMPLETED' ? 'badge-ok' : t.status === 'IN_PROGRESS' ? 'badge-warn' : 'badge-muted';
+                const stTxt = t.status_ar || statusLabels[t.status] || t.status;
+                const ratingTxt = (t.manager_rating || t.manager_comment)
+                    ? `${t.manager_rating ? `<div class="rating">★ ${t.manager_rating} / 5</div>` : ''}` +
+                      `${t.manager_comment ? `<div class="comment">${escapeHtml(t.manager_comment)}</div>` : ''}` +
+                      `${t.reviewed_by ? `<div class="meta-sm">مراجعة: ${escapeHtml(t.reviewed_by)}</div>` : ''}`
+                    : '<span class="muted">لم تُقيّم بعد</span>';
+
+                return `
+                    <tr>
+                        <td class="center muted">${idx + 1}</td>
+                        <td>
+                            <div class="emp-name">${escapeHtml(t.employee_name)}</div>
+                            <div class="meta-sm">${escapeHtml(t.employee_code)} • ${escapeHtml(t.employee_department)}</div>
+                        </td>
+                        <td class="nowrap">
+                            <div class="date-txt">${escapeHtml(t.task_date)}</div>
+                            <div class="meta-sm">${escapeHtml(t.from_time)} - ${escapeHtml(t.to_time)} (${t.duration_minutes} د)</div>
+                        </td>
+                        <td>
+                            <div class="task-title">${escapeHtml(t.title)}</div>
+                            ${t.details ? `<div class="task-details">${escapeHtml(t.details)}</div>` : ''}
+                        </td>
+                        <td class="center"><span class="badge ${stCls}">${escapeHtml(stTxt)}</span></td>
+                        <td>${ratingTxt}</td>
+                        <td class="center nowrap meta-sm">${escapeHtml(t.created_at_local || '—')}</td>
+                    </tr>
+                `;
+            }).join('') : `
+                <tr>
+                    <td colspan="7" class="empty-cell">لا توجد مهام مسجلة تطابق الفلتر المحدد في هذا التقرير.</td>
+                </tr>
+            `;
+
+            const reportHtml = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تقرير المهام اليومية - ${escapeHtml(periodLabel)}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style id="page-orientation-style">
+        @page { size: A4 landscape; margin: 10mm; }
+    </style>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            background: #f1f5f9;
+            color: #0f172a;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #0f172a;
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+        }
+        .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn {
+            border: 0;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-primary { background: #e11d48; color: #fff; }
+        .btn-primary:hover { background: #be123c; }
+        .btn-secondary { background: #334155; color: #fff; }
+        .btn-secondary:hover { background: #475569; }
+        .btn-ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569; }
+        .sheet {
+            max-width: 1120px;
+            margin: 18px auto;
+            background: #fff;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+        }
+        .report-header {
+            background: linear-gradient(135deg, #0f172a 0%, #312e81 65%, #4338ca 100%);
+            color: #fff;
+            padding: 20px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            border-bottom: 4px solid #f59e0b;
+        }
+        .brand { font-size: 12px; font-weight: 700; color: #c7d2fe; letter-spacing: 0.2px; }
+        .report-title { font-size: 22px; font-weight: 900; margin: 4px 0 2px; }
+        .report-sub { font-size: 12px; color: #e2e8f0; }
+        .header-meta {
+            text-align: left;
+            font-size: 11px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            line-height: 1.8;
+            white-space: nowrap;
+        }
+        .content { padding: 18px 24px 22px; }
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+        .filter-item { display: flex; align-items: center; gap: 6px; padding-left: 14px; border-left: 1px solid #cbd5e1; }
+        .filter-item:last-child { border-left: 0; padding-left: 0; }
+        .filter-label { color: #64748b; font-weight: 700; }
+        .filter-val { color: #0f172a; font-weight: 800; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .kpi-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 11px 12px;
+            background: #fff;
+            border-top: 3px solid #334155;
+        }
+        .kpi-card.indigo { border-top-color: #4f46e5; }
+        .kpi-card.emerald { border-top-color: #059669; }
+        .kpi-card.amber { border-top-color: #d97706; }
+        .kpi-card.rose { border-top-color: #e11d48; }
+        .kpi-label { font-size: 11px; color: #64748b; font-weight: 700; }
+        .kpi-value { font-size: 20px; font-weight: 900; margin-top: 2px; color: #0f172a; }
+        .kpi-sub { font-size: 10px; color: #64748b; margin-top: 1px; }
+        .missing-box {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-right: 4px solid #f59e0b;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            break-inside: avoid;
+        }
+        .missing-title { font-size: 12px; font-weight: 800; color: #92400e; margin-bottom: 6px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip {
+            background: #fff;
+            border: 1px solid #fcd34d;
+            color: #78350f;
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .chip small { color: #64748b; font-weight: 600; }
+        .section { margin-top: 16px; }
+        .section-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 8px;
+            padding-right: 10px;
+            border-right: 4px solid #4338ca;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+        }
+        .data-table.compact { font-size: 11px; }
+        .data-table thead { display: table-header-group; }
+        .data-table th {
+            background: #0f172a;
+            color: #fff;
+            padding: 9px 8px;
+            font-weight: 700;
+            text-align: right;
+            border: 1px solid #1e293b;
+        }
+        .data-table td {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            vertical-align: top;
+            line-height: 1.5;
+        }
+        .data-table tbody tr:nth-child(even) { background: #f8fafc; }
+        .data-table tr { break-inside: avoid; page-break-inside: avoid; }
+        .center { text-align: center !important; }
+        .nowrap { white-space: nowrap; }
+        .muted { color: #64748b; }
+        .text-emerald { color: #059669; font-weight: 800; }
+        .text-amber { color: #b45309; font-weight: 800; }
+        .text-indigo { color: #4338ca; }
+        .emp-name { font-weight: 800; color: #0f172a; }
+        .date-txt { font-weight: 700; color: #3730a3; }
+        .task-title { font-weight: 800; color: #0f172a; }
+        .task-details { font-size: 10.5px; color: #475569; margin-top: 2px; }
+        .meta-sm { font-size: 10px; color: #64748b; }
+        .badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .badge-ok { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+        .badge-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .badge-muted { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+        .rating { color: #b45309; font-weight: 800; font-size: 11px; }
+        .comment { color: #1e293b; font-size: 10.5px; margin-top: 1px; }
+        .empty-cell { text-align: center; padding: 28px; color: #64748b; font-weight: 700; }
+        .signatures {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 26px;
+            padding-top: 14px;
+            border-top: 1px dashed #cbd5e1;
+            break-inside: avoid;
+            text-align: center;
+            font-size: 11.5px;
+        }
+        .sig-title { font-weight: 800; color: #334155; margin-bottom: 26px; }
+        .sig-line { border-top: 1px solid #94a3b8; width: 70%; margin: 0 auto; padding-top: 4px; color: #64748b; font-size: 10px; }
+        .footer-note {
+            margin-top: 14px;
+            padding: 8px 24px 14px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: #64748b;
+            background: #f8fafc;
+        }
+        @media print {
+            body { background: #fff; }
+            .toolbar { display: none !important; }
+            .sheet { margin: 0; max-width: none; border-radius: 0; box-shadow: none; }
+            .report-header { padding: 14px 18px; }
+            .content { padding: 14px 18px 16px; }
+            .footer-note { padding: 8px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <div>
+            <strong>معاينة تقرير المهام اليومية (PDF)</strong>
+            <span style="font-size:11px;color:#cbd5e1;margin-right:8px;">— اختر «Save as PDF / حفظ بتنسيق PDF» من نافذة الطباعة</span>
+        </div>
+        <div class="toolbar-actions">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ طباعة / حفظ كـ PDF</button>
+            <button class="btn btn-secondary" id="btn-toggle-orient" onclick="toggleOrientation()">↔️ تبديل إلى عمودي (Portrait)</button>
+            <button class="btn btn-ghost" onclick="window.close()">إغلاق</button>
+        </div>
+    </div>
+
+    <div class="sheet">
+        <div class="report-header">
+            <div>
+                <div class="brand">نظام الحضور والانصراف الذكي v2 • لوحة التحكم الإدارية</div>
+                <div class="report-title">تقرير المهام اليومية للموظفين</div>
+                <div class="report-sub">تقرير تفصيلي وإحصائي مستخرج حسب الفلتر النشط مع التقييمات والموظفين غير المسجلين لمهامهم</div>
+            </div>
+            <div class="header-meta">
+                <div><strong>رقم التقرير:</strong> ${escapeHtml(reportRef)}</div>
+                <div><strong>تاريخ الإصدار:</strong> ${escapeHtml(issuedAt)}</div>
+                <div><strong>إجمالي السجلات:</strong> ${totalTasks} مهمة</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="filters-bar">
+                <div class="filter-item">
+                    <span class="filter-label">الفترة:</span>
+                    <span class="filter-val">${escapeHtml(periodLabel)}</span>
+                </div>
+                <div class="filter-item">
+                    <span class="filter-label">الموظف:</span>
+                    <span class="filter-val">${escapeHtml(empLabel)}</span>
+                </div>
+                <div class="filter-item">
+                    <span class="filter-label">الحالة:</span>
+                    <span class="filter-val">${escapeHtml(statusLabel)}</span>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">إجمالي المهام المعروضة</div>
+                    <div class="kpi-value">${totalTasks}</div>
+                    <div class="kpi-sub">حسب الفلتر المحدد</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-label">إجمالي الساعات المسجلة</div>
+                    <div class="kpi-value" style="color:#4338ca">${escapeHtml(_formatMinutesAr(totalMinutes))}</div>
+                    <div class="kpi-sub">${totalMinutes} دقيقة عمل موثقة</div>
+                </div>
+                <div class="kpi-card emerald">
+                    <div class="kpi-label">المهام المكتملة</div>
+                    <div class="kpi-value" style="color:#059669">${completedTasks}</div>
+                    <div class="kpi-sub">نسبة الإنجاز: ${completionRate}%</div>
+                </div>
+                <div class="kpi-card amber">
+                    <div class="kpi-label">قيد التنفيذ / مؤجلة</div>
+                    <div class="kpi-value" style="color:#b45309">${inProgressTasks + postponedTasks}</div>
+                    <div class="kpi-sub">${inProgressTasks} قيد التنفيذ • ${postponedTasks} مؤجلة</div>
+                </div>
+                <div class="kpi-card rose">
+                    <div class="kpi-label">حاضرون بدون مهام</div>
+                    <div class="kpi-value" style="color:#e11d48">${missing.length}</div>
+                    <div class="kpi-sub">مسجلون حضور بتاريخ ${escapeHtml(data.check_date || '')}</div>
+                </div>
+            </div>
+
+            ${missingHtml}
+
+            ${empBreakdownHtml}
+
+            <div class="section">
+                <div class="section-title">التفاصيل الكاملة للمهام المسجلة (${tasks.length})</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width:32px;text-align:center">#</th>
+                            <th style="width:155px">الموظف</th>
+                            <th style="width:130px">التاريخ والوقت</th>
+                            <th>المهمة والتفاصيل</th>
+                            <th style="width:82px;text-align:center">الحالة</th>
+                            <th style="width:165px">التقييم والتعليق</th>
+                            <th style="width:104px;text-align:center">وقت التسجيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${taskRowsHtml}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="signatures">
+                <div>
+                    <div class="sig-title">إعداد التقرير</div>
+                    <div class="sig-line">الاسم / التوقيع</div>
+                </div>
+                <div>
+                    <div class="sig-title">مراجعة الموارد البشرية</div>
+                    <div class="sig-line">الاسم / التوقيع</div>
+                </div>
+                <div>
+                    <div class="sig-title">اعتماد الإدارة</div>
+                    <div class="sig-line">الاسم / التوقيع</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            <span>تم إنشاء هذا التقرير تلقائياً من نظام الحضور الذكي v2 (WalaaHR)</span>
+            <span>المرجع: ${escapeHtml(reportRef)}</span>
+        </div>
+    </div>
+
+    <script>
+        let isLandscape = true;
+        function toggleOrientation() {
+            isLandscape = !isLandscape;
+            const styleEl = document.getElementById('page-orientation-style');
+            const btn = document.getElementById('btn-toggle-orient');
+            if (isLandscape) {
+                styleEl.textContent = '@page { size: A4 landscape; margin: 10mm; }';
+                btn.textContent = '↔️ تبديل إلى عمودي (Portrait)';
+            } else {
+                styleEl.textContent = '@page { size: A4 portrait; margin: 10mm; }';
+                btn.textContent = '↕️ تبديل إلى أفقي (Landscape)';
+            }
+        }
+        window.addEventListener('load', () => {
+            const triggerPrint = () => setTimeout(() => window.print(), 250);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(triggerPrint).catch(triggerPrint);
+            } else {
+                triggerPrint();
+            }
+        });
+    <\/script>
+</body>
+</html>`;
+
+            const win = window.open('', '_blank', 'width=1200,height=820');
+            if (!win) {
+                return showToast('يرجى السماح بالنوافذ المنبثقة (Pop-ups) لفتح تقرير PDF', true);
+            }
+            win.document.open();
+            win.document.write(reportHtml);
+            win.document.close();
+            showToast('✅ تم فتح تقرير PDF الاحترافي وجاهز للحفظ أو الطباعة');
+        }
+
         async function openProtectedPhoto(snapshotPath, name, timeStr) {
             if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
             if (snapshotPath.startsWith('data:image/')) {
@@ -3273,7 +4058,13 @@
                 PUNCH_AUTH_MODE: document.getElementById('set-punch-auth-mode')?.value || 'FACE',
                 REQUIRE_SERVER_FACE_AI: document.getElementById('set-req-ai').checked,
                 REQUIRE_WIFI_OR_BEACON: document.getElementById('set-req-anchor').checked,
-                PREVENT_DUPLICATE_PUNCH: document.getElementById('set-dup-guard').checked
+                PREVENT_DUPLICATE_PUNCH: document.getElementById('set-dup-guard').checked,
+                STRICT_ANTI_SPOOF_ENABLED: document.getElementById('set-anti-spoof')?.checked ?? true,
+                BLOCK_WEB_WITHOUT_QR_OR_IP: document.getElementById('set-block-web-no-anchor')?.checked ?? false,
+                REQUIRE_PUNCH_HMAC_SIGNATURE: document.getElementById('set-req-hmac-sig')?.checked ?? false,
+                MIN_REAL_DISTANCE_METERS: parseFloat(document.getElementById('set-min-real-dist')?.value) ?? 1.0,
+                IMPOSSIBLE_TRAVEL_MAX_KMH: parseFloat(document.getElementById('set-max-travel-kmh')?.value) ?? 150,
+                MAX_SPOOF_RISK_SCORE: parseInt(document.getElementById('set-max-risk-score')?.value) || 60
             };
             const res = await apiFetch('/api/v1/admin/settings', {
                 method: 'POST',

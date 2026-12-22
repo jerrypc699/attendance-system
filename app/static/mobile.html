@@ -51,32 +51,101 @@
             background-size: 36px 36px;
             animation: mobGridDrift 18s linear infinite;
         }
+
         @keyframes mobGridDrift {
-            0% { background-position: 0 0; }
-            100% { background-position: 36px 36px; }
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 36px 36px;
+            }
         }
-        @keyframes mobSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes mobSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+        @keyframes mobSpin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes mobSpinRev {
+            from {
+                transform: rotate(360deg);
+            }
+
+            to {
+                transform: rotate(0deg);
+            }
+        }
+
         @keyframes mobScan {
-            0%, 100% { top: 10%; opacity: 0.25; }
-            50% { top: 84%; opacity: 1; }
+
+            0%,
+            100% {
+                top: 10%;
+                opacity: 0.25;
+            }
+
+            50% {
+                top: 84%;
+                opacity: 1;
+            }
         }
+
         @keyframes mobSonar {
-            0% { transform: scale(0.8); opacity: 0.7; }
-            100% { transform: scale(1.55); opacity: 0; }
+            0% {
+                transform: scale(0.8);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(1.55);
+                opacity: 0;
+            }
         }
+
         @keyframes mobHoloShift {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
         }
+
         @keyframes mobShimmer {
-            0% { transform: translateX(130%) skewX(-20deg); }
-            100% { transform: translateX(-180%) skewX(-20deg); }
+            0% {
+                transform: translateX(130%) skewX(-20deg);
+            }
+
+            100% {
+                transform: translateX(-180%) skewX(-20deg);
+            }
         }
-        .mob-hud-spin { animation: mobSpin 14s linear infinite; }
-        .mob-hud-spin-rev { animation: mobSpinRev 9s linear infinite; }
-        .mob-sonar { animation: mobSonar 2.6s ease-out infinite; }
-        .mob-sonar-2 { animation: mobSonar 2.6s ease-out 1.3s infinite; }
+
+        .mob-hud-spin {
+            animation: mobSpin 14s linear infinite;
+        }
+
+        .mob-hud-spin-rev {
+            animation: mobSpinRev 9s linear infinite;
+        }
+
+        .mob-sonar {
+            animation: mobSonar 2.6s ease-out infinite;
+        }
+
+        .mob-sonar-2 {
+            animation: mobSonar 2.6s ease-out 1.3s infinite;
+        }
+
         .mob-scan-beam {
             position: absolute;
             left: 12%;
@@ -86,6 +155,7 @@
             box-shadow: 0 0 12px 2px rgba(34, 211, 238, 0.85);
             animation: mobScan 2.8s ease-in-out infinite;
         }
+
         .mob-holo-card {
             padding: 1.5px;
             border-radius: 1.8rem;
@@ -94,7 +164,12 @@
             animation: mobHoloShift 6s ease infinite;
             box-shadow: 0 0 40px rgba(79, 70, 229, 0.28), 0 20px 50px rgba(0, 0, 0, 0.7);
         }
-        .mob-cyber-btn { position: relative; overflow: hidden; }
+
+        .mob-cyber-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
         .mob-cyber-btn::after {
             content: '';
             position: absolute;
@@ -159,7 +234,8 @@
     </div>
 
     <!-- Main Content -->
-    <main class="relative z-10 flex-1 px-4 py-4 flex flex-col items-center justify-start max-w-md mx-auto w-full space-y-4">
+    <main
+        class="relative z-10 flex-1 px-4 py-4 flex flex-col items-center justify-start max-w-md mx-auto w-full space-y-4">
 
         <!-- GPS Blocking Warning if Denied/Off -->
         <div id="gps-warning"
@@ -176,7 +252,9 @@
         <div id="step-lookup" class="w-full my-auto py-2">
             <div class="mob-holo-card">
                 <div class="relative bg-[#070d1f]/92 backdrop-blur-2xl rounded-[1.7rem] p-6 space-y-5 overflow-hidden">
-                    <div class="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-80"></div>
+                    <div
+                        class="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-80">
+                    </div>
 
                     <!-- Animated Biometric Face-ID Radar Emblem -->
                     <div class="text-center space-y-2.5">
@@ -184,7 +262,8 @@
                             <div class="absolute inset-0 rounded-full border border-cyan-400/35 mob-sonar"></div>
                             <div class="absolute inset-0 rounded-full border border-indigo-400/30 mob-sonar-2"></div>
                             <svg class="absolute inset-0 w-full h-full mob-hud-spin" viewBox="0 0 120 120" fill="none">
-                                <circle cx="60" cy="60" r="55" stroke="url(#mobHudGrad)" stroke-width="2" stroke-dasharray="22 8 6 8" stroke-linecap="round" />
+                                <circle cx="60" cy="60" r="55" stroke="url(#mobHudGrad)" stroke-width="2"
+                                    stroke-dasharray="22 8 6 8" stroke-linecap="round" />
                                 <defs>
                                     <linearGradient id="mobHudGrad" x1="0" y1="0" x2="120" y2="120">
                                         <stop offset="0%" stop-color="#22d3ee" />
@@ -193,33 +272,43 @@
                                     </linearGradient>
                                 </defs>
                             </svg>
-                            <svg class="absolute inset-2.5 w-[calc(100%-1.25rem)] h-[calc(100%-1.25rem)] mob-hud-spin-rev" viewBox="0 0 100 100" fill="none">
-                                <circle cx="50" cy="50" r="44" stroke="rgba(34,211,238,0.4)" stroke-width="1.2" stroke-dasharray="3 8" />
+                            <svg class="absolute inset-2.5 w-[calc(100%-1.25rem)] h-[calc(100%-1.25rem)] mob-hud-spin-rev"
+                                viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="44" stroke="rgba(34,211,238,0.4)" stroke-width="1.2"
+                                    stroke-dasharray="3 8" />
                             </svg>
-                            <div class="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-900/90 border border-cyan-400/50 shadow-[0_0_25px_rgba(34,211,238,0.35)] flex items-center justify-center">
-                                <img src="/icons/icon-192.png" alt="Biometric ID" class="w-12 h-12 rounded-xl object-cover">
+                            <div
+                                class="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-900/90 border border-cyan-400/50 shadow-[0_0_25px_rgba(34,211,238,0.35)] flex items-center justify-center">
+                                <img src="/icons/icon-192.png" alt="Biometric ID"
+                                    class="w-12 h-12 rounded-xl object-cover">
                                 <div class="mob-scan-beam"></div>
                             </div>
                         </div>
 
-                        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-950/90 border border-cyan-500/30 text-[10px] font-bold text-cyan-300">
+                        <div
+                            class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-950/90 border border-cyan-500/30 text-[10px] font-bold text-cyan-300">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
                             <span>AI BIOMETRIC ACCESS</span>
                         </div>
                         <h2 class="text-lg font-black text-white tracking-tight">بوابة الحضور الذكي للموظفين</h2>
-                        <p class="text-[11px] text-slate-400">أدخل كودك الوظيفي للتحقق الآمن ببصمة الوجه والموقع الحقيقي</p>
+                        <p class="text-[11px] text-slate-400">أدخل كودك الوظيفي للتحقق الآمن ببصمة الوجه والموقع الحقيقي
+                        </p>
                     </div>
 
                     <!-- Live Tech Status Badges -->
                     <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-center">
-                        <div class="bg-slate-900/80 border border-cyan-500/20 rounded-xl py-1.5 text-cyan-300">🤖 بصمة AI</div>
-                        <div class="bg-slate-900/80 border border-indigo-500/20 rounded-xl py-1.5 text-indigo-300">🛰️ GPS حقيقي</div>
-                        <div class="bg-slate-900/80 border border-emerald-500/20 rounded-xl py-1.5 text-emerald-300">🔒 ربط مشفّر</div>
+                        <div class="bg-slate-900/80 border border-cyan-500/20 rounded-xl py-1.5 text-cyan-300">🤖 بصمة
+                            AI</div>
+                        <div class="bg-slate-900/80 border border-indigo-500/20 rounded-xl py-1.5 text-indigo-300">🛰️
+                            GPS حقيقي</div>
+                        <div class="bg-slate-900/80 border border-emerald-500/20 rounded-xl py-1.5 text-emerald-300">🔒
+                            ربط مشفّر</div>
                     </div>
 
                     <div class="space-y-3.5">
                         <div>
-                            <label class="block text-[11px] font-bold text-cyan-200 mb-1.5 mr-1">🆔 الكود الوظيفي</label>
+                            <label class="block text-[11px] font-bold text-cyan-200 mb-1.5 mr-1">🆔 الكود
+                                الوظيفي</label>
                             <input type="text" id="emp-code-input" placeholder="مثال: EMP-2001" autocomplete="username"
                                 class="w-full bg-slate-950/90 border-2 border-indigo-500/50 rounded-2xl px-4 py-3.5 text-center text-white font-mono font-black text-lg uppercase tracking-widest placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25 transition"
                                 onkeydown="if(event.key==='Enter') fetchEmployeeByCode();">
@@ -284,7 +373,8 @@
             <!-- Active Approved Mission Banner -->
             <div id="active-mission-banner"
                 class="hidden w-full bg-teal-950/70 border border-teal-600/60 rounded-2xl px-3.5 py-2.5 text-center text-[11px] font-bold text-teal-200">
-                🚗 لديك مأمورية معتمدة اليوم (<span id="active-mission-text" class="text-white"></span>) — مسموح بالبصمة من موقع المأمورية
+                🚗 لديك مأمورية معتمدة اليوم (<span id="active-mission-text" class="text-white"></span>) — مسموح بالبصمة
+                من موقع المأمورية
             </div>
 
             <!-- 4-Tab Mode Switcher (Shown when face is enrolled) -->
@@ -305,122 +395,133 @@
                 <button type="button" id="btn-mode-requests" onclick="switchMobileTab('requests')"
                     class="py-2 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-0.5">
                     <span>📅 الطلبات</span>
-                    <span id="mob-tab-team-badge" class="hidden bg-amber-400 text-slate-950 font-black px-1 py-0.5 rounded-full text-[9px] leading-none">0</span>
+                    <span id="mob-tab-team-badge"
+                        class="hidden bg-amber-400 text-slate-950 font-black px-1 py-0.5 rounded-full text-[9px] leading-none">0</span>
                 </button>
             </div>
 
             <!-- MODE 1: PUNCH VIEW -->
             <div id="mobile-punch-view" class="w-full space-y-4">
 
-            <!-- Auth Mode Picker (Shown when policy allows choice, or info badge when fixed) -->
-            <div id="auth-mode-bar" class="hidden w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-2 space-y-1.5">
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-[10px] font-bold text-slate-400">🔐 طريقة التحقق</span>
-                    <span id="auth-mode-policy-label" class="text-[10px] font-extrabold text-indigo-300">بصمة الوجه</span>
-                </div>
-                <div id="auth-mode-selector" class="hidden grid grid-cols-3 gap-1">
-                    <button type="button" id="btn-auth-FACE" onclick="selectMobAuthMethod('FACE')"
-                        class="py-1.5 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white transition">👤 الوجه</button>
-                    <button type="button" id="btn-auth-FINGERPRINT" onclick="selectMobAuthMethod('FINGERPRINT')"
-                        class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">👆 بصمة الهاتف</button>
-                    <button type="button" id="btn-auth-BOTH" onclick="selectMobAuthMethod('BOTH')"
-                        class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">🔐 الاتنين معاً</button>
-                </div>
-            </div>
-
-            <!-- Camera Viewport -->
-            <div id="camera-viewport-wrap" class="flex justify-center">
-                <div
-                    class="relative w-56 h-56 sm:w-60 sm:h-60 rounded-full overflow-hidden bg-slate-900 border-4 border-indigo-600 shadow-2xl flex items-center justify-center shrink-0">
-                    <video id="webcam" autoplay playsinline muted
-                        class="w-full h-full object-cover transform scale-x-[-1]"></video>
-                    <canvas id="snapshot-canvas" class="hidden"></canvas>
-                    <div class="absolute inset-2 camera-overlay pointer-events-none"></div>
-                    <div id="cam-prompt"
-                        class="absolute bottom-3 inset-x-3 bg-slate-950/90 py-1.5 px-2.5 rounded-full text-center border border-slate-700 text-[11px] font-bold text-indigo-300">
-                        ضع وجهك بوضوح داخل الدائرة
+                <!-- Auth Mode Picker (Shown when policy allows choice, or info badge when fixed) -->
+                <div id="auth-mode-bar"
+                    class="hidden w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-2 space-y-1.5">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] font-bold text-slate-400">🔐 طريقة التحقق</span>
+                        <span id="auth-mode-policy-label" class="text-[10px] font-extrabold text-indigo-300">بصمة
+                            الوجه</span>
                     </div>
-                    <div id="cam-fallback"
-                        class="hidden absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-4 text-center">
-                        <span class="text-3xl mb-2">📸</span>
-                        <p class="text-xs text-slate-300 mb-3">يجب السماح بالكاميرا لتسجيل البصمة</p>
-                        <button onclick="startCamera()"
-                            class="bg-indigo-600 px-4 py-2 rounded-xl text-xs font-bold text-white">تشغيل
-                            الكاميرا</button>
+                    <div id="auth-mode-selector" class="hidden grid grid-cols-3 gap-1">
+                        <button type="button" id="btn-auth-FACE" onclick="selectMobAuthMethod('FACE')"
+                            class="py-1.5 rounded-xl text-[10px] font-extrabold bg-indigo-600 text-white transition">👤
+                            الوجه</button>
+                        <button type="button" id="btn-auth-FINGERPRINT" onclick="selectMobAuthMethod('FINGERPRINT')"
+                            class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">👆
+                            بصمة الهاتف</button>
+                        <button type="button" id="btn-auth-BOTH" onclick="selectMobAuthMethod('BOTH')"
+                            class="py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400 hover:text-white bg-slate-950/60 transition">🔐
+                            الاتنين معاً</button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Fingerprint-Only Visual Card (Shown when selected auth method is FINGERPRINT) -->
-            <div id="fingerprint-viewport-wrap" class="hidden flex justify-center">
-                <div class="w-52 h-52 rounded-full bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 border-4 border-teal-500/80 shadow-2xl flex flex-col items-center justify-center p-5 text-center space-y-2">
-                    <div class="text-5xl">👆</div>
-                    <div class="text-xs font-black text-white">بصمة الهاتف البيومترية</div>
-                    <div class="text-[10px] text-teal-300 leading-relaxed">اضغط تسجيل حضور أو انصراف لتأكيد هويتك ببصمة الإصبع أو Face ID</div>
+                <!-- Camera Viewport -->
+                <div id="camera-viewport-wrap" class="flex justify-center">
+                    <div
+                        class="relative w-56 h-56 sm:w-60 sm:h-60 rounded-full overflow-hidden bg-slate-900 border-4 border-indigo-600 shadow-2xl flex items-center justify-center shrink-0">
+                        <video id="webcam" autoplay playsinline muted
+                            class="w-full h-full object-cover transform scale-x-[-1]"></video>
+                        <canvas id="snapshot-canvas" class="hidden"></canvas>
+                        <div class="absolute inset-2 camera-overlay pointer-events-none"></div>
+                        <div id="cam-prompt"
+                            class="absolute bottom-3 inset-x-3 bg-slate-950/90 py-1.5 px-2.5 rounded-full text-center border border-slate-700 text-[11px] font-bold text-indigo-300">
+                            ضع وجهك بوضوح داخل الدائرة
+                        </div>
+                        <div id="cam-fallback"
+                            class="hidden absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-4 text-center">
+                            <span class="text-3xl mb-2">📸</span>
+                            <p class="text-xs text-slate-300 mb-3">يجب السماح بالكاميرا لتسجيل البصمة</p>
+                            <button onclick="startCamera()"
+                                class="bg-indigo-600 px-4 py-2 rounded-xl text-xs font-bold text-white">تشغيل
+                                الكاميرا</button>
+                        </div>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Challenge / Status Box -->
-            <div id="challenge-box"
-                class="w-full bg-indigo-950/40 border border-indigo-800/60 rounded-2xl p-3 text-center">
-                <span id="challenge-badge" class="text-[10px] text-indigo-400 font-bold block mb-0.5">اختبار الحيوية
-                    الذكي (Server AI)</span>
-                <h3 id="challenge-text" class="text-xs font-extrabold text-white">اضغط على زر الحضور أو الانصراف</h3>
-                <p id="challenge-timer" class="text-[10px] text-slate-400 mt-0.5">سيطلب النظام حركة عشوائية ويتحقق من
-                    وجهك بالذكاء الاصطناعي</p>
-            </div>
+                <!-- Fingerprint-Only Visual Card (Shown when selected auth method is FINGERPRINT) -->
+                <div id="fingerprint-viewport-wrap" class="hidden flex justify-center">
+                    <div
+                        class="w-52 h-52 rounded-full bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 border-4 border-teal-500/80 shadow-2xl flex flex-col items-center justify-center p-5 text-center space-y-2">
+                        <div class="text-5xl">👆</div>
+                        <div class="text-xs font-black text-white">بصمة الهاتف البيومترية</div>
+                        <div class="text-[10px] text-teal-300 leading-relaxed">اضغط تسجيل حضور أو انصراف لتأكيد هويتك
+                            ببصمة الإصبع أو Face ID</div>
+                    </div>
+                </div>
 
-            <!-- Optional / Mandatory Entrance QR Section -->
-            <div id="qr-section"
-                class="hidden w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-slate-300">📷 كود QR مدخل الشركة <span id="qr-req-label"
-                            class="text-slate-500">(اختياري)</span></span>
-                    <button type="button" onclick="openQrScanner()"
-                        class="text-[11px] bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 text-indigo-200 px-3 py-1 rounded-xl font-bold">
-                        مسح QR المدخل
+                <!-- Challenge / Status Box -->
+                <div id="challenge-box"
+                    class="w-full bg-indigo-950/40 border border-indigo-800/60 rounded-2xl p-3 text-center">
+                    <span id="challenge-badge" class="text-[10px] text-indigo-400 font-bold block mb-0.5">اختبار الحيوية
+                        الذكي (Server AI)</span>
+                    <h3 id="challenge-text" class="text-xs font-extrabold text-white">اضغط على زر الحضور أو الانصراف
+                    </h3>
+                    <p id="challenge-timer" class="text-[10px] text-slate-400 mt-0.5">سيطلب النظام حركة عشوائية ويتحقق
+                        من
+                        وجهك بالذكاء الاصطناعي</p>
+                </div>
+
+                <!-- Optional / Mandatory Entrance QR Section -->
+                <div id="qr-section"
+                    class="hidden w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-300">📷 كود QR مدخل الشركة <span id="qr-req-label"
+                                class="text-slate-500">(اختياري)</span></span>
+                        <button type="button" onclick="openQrScanner()"
+                            class="text-[11px] bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 text-indigo-200 px-3 py-1 rounded-xl font-bold">
+                            مسح QR المدخل
+                        </button>
+                    </div>
+                    <div id="qr-status-badge"
+                        class="hidden text-[11px] font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-700/50 px-3 py-1.5 rounded-xl text-center">
+                    </div>
+                </div>
+
+                <!-- First-Time Activation & Enrollment Container -->
+                <div id="enroll-container"
+                    class="hidden w-full bg-amber-950/30 border border-amber-700/50 rounded-2xl p-4 space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-amber-300 mb-1">🔑 كود التفعيل الصادر من الإدارة
+                            (HR)</label>
+                        <input type="text" id="activation-code-input" placeholder="مثال: ACT-7X9K2M"
+                            class="w-full bg-slate-950 border border-amber-600/60 rounded-xl px-3 py-2.5 text-center font-mono font-bold text-sm uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                    </div>
+                    <button onclick="submitFirstTimeEnrollment(false)" id="btn-enroll"
+                        class="w-full bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white font-black py-3.5 rounded-2xl text-xs shadow-xl flex items-center justify-center gap-2 active:scale-95 transition">
+                        <span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>
+                    </button>
+                    <button type="button" onclick="submitFirstTimeEnrollment(true)" id="btn-enroll-no-cam"
+                        class="w-full bg-slate-800/80 hover:bg-slate-700/80 border border-teal-500/40 text-teal-300 font-bold py-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition">
+                        <span>👆</span><span>الهاتف بدون كاميرا؟ تفعيل تلقائي بوضع البصمة / الجهاز</span>
                     </button>
                 </div>
-                <div id="qr-status-badge"
-                    class="hidden text-[11px] font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-700/50 px-3 py-1.5 rounded-xl text-center">
-                </div>
-            </div>
 
-            <!-- First-Time Activation & Enrollment Container -->
-            <div id="enroll-container"
-                class="hidden w-full bg-amber-950/30 border border-amber-700/50 rounded-2xl p-4 space-y-3">
-                <div>
-                    <label class="block text-[11px] font-bold text-amber-300 mb-1">🔑 كود التفعيل الصادر من الإدارة
-                        (HR)</label>
-                    <input type="text" id="activation-code-input" placeholder="مثال: ACT-7X9K2M"
-                        class="w-full bg-slate-950 border border-amber-600/60 rounded-xl px-3 py-2.5 text-center font-mono font-bold text-sm uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                <!-- Punch Buttons Container -->
+                <div id="punch-buttons-container" class="hidden w-full grid grid-cols-2 gap-3">
+                    <button onclick="triggerPunch('CHECK_IN')" id="btn-checkin"
+                        class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold py-3.5 rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                        <span>🟢</span><span>تسجيل حضور</span>
+                    </button>
+                    <button onclick="triggerPunch('CHECK_OUT')" id="btn-checkout"
+                        class="bg-gradient-to-r from-rose-700 to-rose-600 hover:from-rose-600 hover:to-rose-500 text-white font-extrabold py-3.5 rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                        <span>🔴</span><span>تسجيل انصراف</span>
+                    </button>
                 </div>
-                <button onclick="submitFirstTimeEnrollment(false)" id="btn-enroll"
-                    class="w-full bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white font-black py-3.5 rounded-2xl text-xs shadow-xl flex items-center justify-center gap-2 active:scale-95 transition">
-                    <span>📸</span><span>تفعيل الحساب وحفظ بصمة الوجه وربط هذا الهاتف</span>
-                </button>
-                <button type="button" onclick="submitFirstTimeEnrollment(true)" id="btn-enroll-no-cam"
-                    class="w-full bg-slate-800/80 hover:bg-slate-700/80 border border-teal-500/40 text-teal-300 font-bold py-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition">
-                    <span>👆</span><span>الهاتف بدون كاميرا؟ تفعيل تلقائي بوضع البصمة / الجهاز</span>
-                </button>
-            </div>
-
-            <!-- Punch Buttons Container -->
-            <div id="punch-buttons-container" class="hidden w-full grid grid-cols-2 gap-3">
-                <button onclick="triggerPunch('CHECK_IN')" id="btn-checkin"
-                    class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold py-3.5 rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
-                    <span>🟢</span><span>تسجيل حضور</span>
-                </button>
-                <button onclick="triggerPunch('CHECK_OUT')" id="btn-checkout"
-                    class="bg-gradient-to-r from-rose-700 to-rose-600 hover:from-rose-600 hover:to-rose-500 text-white font-extrabold py-3.5 rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
-                    <span>🔴</span><span>تسجيل انصراف</span>
-                </button>
-            </div>
             </div><!-- /mobile-punch-view -->
 
             <!-- MODE 1B: MY PUNCH HISTORY VIEW -->
             <div id="mobile-history-view" class="hidden w-full space-y-3">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div
+                    class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-extrabold text-indigo-300">📅 الشهر:</span>
                         <input type="month" id="mob-hist-month" onchange="loadMyAttendanceHistory()"
@@ -476,113 +577,120 @@
                     <button type="button" id="btn-sub-team" onclick="switchMobReqSubTab('team')"
                         class="py-2 rounded-xl text-[11px] font-extrabold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5">
                         <span>👔 طلبات فريقي</span>
-                        <span id="mob-sub-team-count" class="bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
+                        <span id="mob-sub-team-count"
+                            class="bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full text-[10px] leading-none">0</span>
                     </button>
                 </div>
 
                 <!-- SUB-TAB A: MY REQUESTS -->
                 <div id="mob-sub-mine-view" class="space-y-4">
-                <!-- Leave & Monthly Permission Balance Cards (2x2 Grid) -->
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="bg-sky-950/50 border border-sky-800/60 rounded-2xl p-3 text-center">
-                        <div class="text-[10px] text-sky-300 font-bold">🏖️ إجازة اعتيادي</div>
-                        <div id="mob-bal-annual" class="text-xl font-black text-white mt-0.5">--</div>
-                        <div class="text-[9px] text-slate-400">يوم متبقي</div>
-                    </div>
-                    <div class="bg-amber-950/50 border border-amber-800/60 rounded-2xl p-3 text-center">
-                        <div class="text-[10px] text-amber-300 font-bold">⚡ إجازة عارضة</div>
-                        <div id="mob-bal-casual" class="text-xl font-black text-white mt-0.5">--</div>
-                        <div class="text-[9px] text-slate-400">يوم متبقي</div>
-                    </div>
-                    <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-2xl p-3 text-center">
-                        <div class="text-[10px] text-emerald-300 font-bold">🏥 إجازة مرضية</div>
-                        <div id="mob-bal-sick" class="text-xl font-black text-white mt-0.5">--</div>
-                        <div class="text-[9px] text-slate-400">يوم متبقي</div>
-                    </div>
-                    <div class="bg-purple-950/50 border border-purple-800/60 rounded-2xl p-3 text-center">
-                        <div class="text-[10px] text-purple-300 font-bold">⏰ أذونات الشهر</div>
-                        <div id="mob-bal-perm" class="text-xl font-black text-white mt-0.5">--</div>
-                        <div id="mob-bal-perm-sub" class="text-[9px] text-slate-400">ساعة متبقية</div>
-                    </div>
-                </div>
-
-                <!-- New Request Form -->
-                <form id="mob-req-form" onsubmit="submitMobileRequest(event)"
-                    class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3 text-xs">
-                    <h4 class="font-black text-white text-sm">📝 تقديم طلب جديد</h4>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" id="mob-cat-LEAVE" onclick="selectMobReqCategory('LEAVE')"
-                            class="py-2 rounded-xl font-bold text-[11px] bg-indigo-600 text-white border border-indigo-500">🏖️ إجازة</button>
-                        <button type="button" id="mob-cat-PERMISSION" onclick="selectMobReqCategory('PERMISSION')"
-                            class="py-2 rounded-xl font-bold text-[11px] bg-slate-950 text-slate-300 border border-slate-700">⏰ إذن</button>
-                        <button type="button" id="mob-cat-MISSION" onclick="selectMobReqCategory('MISSION')"
-                            class="py-2 rounded-xl font-bold text-[11px] bg-slate-950 text-slate-300 border border-slate-700">🚗 مأمورية</button>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] text-slate-400 font-bold mb-1">نوع الطلب</label>
-                        <select id="mob-req-subtype"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-xs font-bold"></select>
-                    </div>
-
+                    <!-- Leave & Monthly Permission Balance Cards (2x2 Grid) -->
                     <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-sky-950/50 border border-sky-800/60 rounded-2xl p-3 text-center">
+                            <div class="text-[10px] text-sky-300 font-bold">🏖️ إجازة اعتيادي</div>
+                            <div id="mob-bal-annual" class="text-xl font-black text-white mt-0.5">--</div>
+                            <div class="text-[9px] text-slate-400">يوم متبقي</div>
+                        </div>
+                        <div class="bg-amber-950/50 border border-amber-800/60 rounded-2xl p-3 text-center">
+                            <div class="text-[10px] text-amber-300 font-bold">⚡ إجازة عارضة</div>
+                            <div id="mob-bal-casual" class="text-xl font-black text-white mt-0.5">--</div>
+                            <div class="text-[9px] text-slate-400">يوم متبقي</div>
+                        </div>
+                        <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-2xl p-3 text-center">
+                            <div class="text-[10px] text-emerald-300 font-bold">🏥 إجازة مرضية</div>
+                            <div id="mob-bal-sick" class="text-xl font-black text-white mt-0.5">--</div>
+                            <div class="text-[9px] text-slate-400">يوم متبقي</div>
+                        </div>
+                        <div class="bg-purple-950/50 border border-purple-800/60 rounded-2xl p-3 text-center">
+                            <div class="text-[10px] text-purple-300 font-bold">⏰ أذونات الشهر</div>
+                            <div id="mob-bal-perm" class="text-xl font-black text-white mt-0.5">--</div>
+                            <div id="mob-bal-perm-sub" class="text-[9px] text-slate-400">ساعة متبقية</div>
+                        </div>
+                    </div>
+
+                    <!-- New Request Form -->
+                    <form id="mob-req-form" onsubmit="submitMobileRequest(event)"
+                        class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3 text-xs">
+                        <h4 class="font-black text-white text-sm">📝 تقديم طلب جديد</h4>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="mob-cat-LEAVE" onclick="selectMobReqCategory('LEAVE')"
+                                class="py-2 rounded-xl font-bold text-[11px] bg-indigo-600 text-white border border-indigo-500">🏖️
+                                إجازة</button>
+                            <button type="button" id="mob-cat-PERMISSION" onclick="selectMobReqCategory('PERMISSION')"
+                                class="py-2 rounded-xl font-bold text-[11px] bg-slate-950 text-slate-300 border border-slate-700">⏰
+                                إذن</button>
+                            <button type="button" id="mob-cat-MISSION" onclick="selectMobReqCategory('MISSION')"
+                                class="py-2 rounded-xl font-bold text-[11px] bg-slate-950 text-slate-300 border border-slate-700">🚗
+                                مأمورية</button>
+                        </div>
+
                         <div>
-                            <label id="mob-req-start-lbl" class="block text-[11px] text-slate-400 font-bold mb-1">من تاريخ</label>
-                            <input id="mob-req-start" type="date" required
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            <label class="block text-[11px] text-slate-400 font-bold mb-1">نوع الطلب</label>
+                            <select id="mob-req-subtype"
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-xs font-bold"></select>
                         </div>
-                        <div id="mob-req-end-wrap">
-                            <label class="block text-[11px] text-slate-400 font-bold mb-1">إلى تاريخ</label>
-                            <input id="mob-req-end" type="date"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
-                        </div>
-                    </div>
 
-                    <div id="mob-req-times-wrap" class="hidden grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label id="mob-req-start-lbl" class="block text-[11px] text-slate-400 font-bold mb-1">من
+                                    تاريخ</label>
+                                <input id="mob-req-start" type="date" required
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            </div>
+                            <div id="mob-req-end-wrap">
+                                <label class="block text-[11px] text-slate-400 font-bold mb-1">إلى تاريخ</label>
+                                <input id="mob-req-end" type="date"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            </div>
+                        </div>
+
+                        <div id="mob-req-times-wrap" class="hidden grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 font-bold mb-1">من الساعة</label>
+                                <input id="mob-req-from" type="time" value="09:00"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 font-bold mb-1">إلى الساعة</label>
+                                <input id="mob-req-to" type="time" value="10:30"
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            </div>
+                        </div>
+
+                        <div id="mob-req-loc-wrap" class="hidden">
+                            <label class="block text-[11px] text-slate-400 font-bold mb-1">مكان / جهة المأمورية</label>
+                            <input id="mob-req-location" type="text" placeholder="مثال: مقر العميل / بنك / هيئة حكومية"
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        </div>
+
                         <div>
-                            <label class="block text-[11px] text-slate-400 font-bold mb-1">من الساعة</label>
-                            <input id="mob-req-from" type="time" value="09:00"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+                            <label class="block text-[11px] text-slate-400 font-bold mb-1">السبب / التفاصيل
+                                (اختياري)</label>
+                            <textarea id="mob-req-reason" rows="2" placeholder="اكتب سبب الطلب بإيجاز..."
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></textarea>
                         </div>
-                        <div>
-                            <label class="block text-[11px] text-slate-400 font-bold mb-1">إلى الساعة</label>
-                            <input id="mob-req-to" type="time" value="10:30"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs">
+
+                        <div id="mob-req-error"
+                            class="hidden p-2.5 rounded-xl bg-rose-950/80 border border-rose-700 text-rose-200 text-[11px] font-bold text-center">
+                        </div>
+
+                        <button type="submit" id="btn-mob-req-submit"
+                            class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black py-3 rounded-2xl text-xs shadow-lg active:scale-95 transition">
+                            📤 إرسال الطلب للإدارة
+                        </button>
+                    </form>
+
+                    <!-- Previous Requests History -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-black text-white text-xs">📋 سجل طلباتي</h4>
+                            <button type="button" onclick="loadMyRequests()"
+                                class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
+                        </div>
+                        <div id="mob-requests-list" class="space-y-2.5 text-xs">
+                            <div class="text-center text-slate-500 py-4">جارٍ التحميل...</div>
                         </div>
                     </div>
-
-                    <div id="mob-req-loc-wrap" class="hidden">
-                        <label class="block text-[11px] text-slate-400 font-bold mb-1">مكان / جهة المأمورية</label>
-                        <input id="mob-req-location" type="text" placeholder="مثال: مقر العميل / بنك / هيئة حكومية"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] text-slate-400 font-bold mb-1">السبب / التفاصيل (اختياري)</label>
-                        <textarea id="mob-req-reason" rows="2" placeholder="اكتب سبب الطلب بإيجاز..."
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></textarea>
-                    </div>
-
-                    <div id="mob-req-error"
-                        class="hidden p-2.5 rounded-xl bg-rose-950/80 border border-rose-700 text-rose-200 text-[11px] font-bold text-center"></div>
-
-                    <button type="submit" id="btn-mob-req-submit"
-                        class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black py-3 rounded-2xl text-xs shadow-lg active:scale-95 transition">
-                        📤 إرسال الطلب للإدارة
-                    </button>
-                </form>
-
-                <!-- Previous Requests History -->
-                <div class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h4 class="font-black text-white text-xs">📋 سجل طلباتي</h4>
-                        <button type="button" onclick="loadMyRequests()"
-                            class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
-                    </div>
-                    <div id="mob-requests-list" class="space-y-2.5 text-xs">
-                        <div class="text-center text-slate-500 py-4">جارٍ التحميل...</div>
-                    </div>
-                </div>
                 </div><!-- /mob-sub-mine-view -->
 
                 <!-- SUB-TAB B: DIRECT MANAGER TEAM APPROVALS -->
@@ -591,7 +699,8 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <h4 class="font-black text-white text-xs">👔 طلبات الموظفين التابعين لك</h4>
-                                <p class="text-[10px] text-slate-400 mt-0.5">اعتمد أو ارفض إجازات وأذونات ومأموريات فريقك مباشرة</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">اعتمد أو ارفض إجازات وأذونات ومأموريات
+                                    فريقك مباشرة</p>
                             </div>
                             <button type="button" onclick="loadTeamRequests()"
                                 class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
@@ -674,14 +783,19 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-400 mb-1">تفاصيل إضافية (اختياري)</label>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">تفاصيل إضافية
+                                (اختياري)</label>
                             <textarea id="mob-task-details" rows="2" maxlength="1500"
                                 placeholder="ما تم إنجازه أو أي ملاحظات..."
                                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 outline-none"></textarea>
                         </div>
 
-                        <div id="mob-task-error" class="hidden text-xs text-rose-400 font-bold bg-rose-950/40 border border-rose-800/50 rounded-xl px-3 py-2"></div>
-                        <div id="mob-task-success" class="hidden text-xs text-emerald-300 font-bold bg-emerald-950/40 border border-emerald-800/50 rounded-xl px-3 py-2"></div>
+                        <div id="mob-task-error"
+                            class="hidden text-xs text-rose-400 font-bold bg-rose-950/40 border border-rose-800/50 rounded-xl px-3 py-2">
+                        </div>
+                        <div id="mob-task-success"
+                            class="hidden text-xs text-emerald-300 font-bold bg-emerald-950/40 border border-emerald-800/50 rounded-xl px-3 py-2">
+                        </div>
 
                         <button type="button" id="btn-submit-mob-task" onclick="submitDailyTask()"
                             class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-2xl text-xs font-black text-white shadow-lg transition">
@@ -708,7 +822,8 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <h4 class="font-black text-white text-xs">👔 مهام فريقك اليومية</h4>
-                                <p class="text-[10px] text-slate-400 mt-0.5">تابع مهام الموظفين التابعين لك وأضف تقييمك وتعليقك</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">تابع مهام الموظفين التابعين لك وأضف تقييمك
+                                    وتعليقك</p>
                             </div>
                             <button type="button" onclick="loadTeamTasks()"
                                 class="text-[11px] text-indigo-400 font-bold hover:underline">🔄 تحديث</button>
@@ -723,7 +838,9 @@
                             </select>
                         </div>
 
-                        <div id="mob-team-missing-box" class="hidden bg-amber-950/40 border border-amber-700/50 rounded-2xl p-2.5 text-[11px] text-amber-200"></div>
+                        <div id="mob-team-missing-box"
+                            class="hidden bg-amber-950/40 border border-amber-700/50 rounded-2xl p-2.5 text-[11px] text-amber-200">
+                        </div>
 
                         <div id="mob-team-tasks-list" class="space-y-3 text-xs">
                             <div class="text-center text-slate-500 py-4">جارٍ تحميل مهام الفريق...</div>
@@ -926,8 +1043,9 @@
             localStorage.setItem('attendance_active_device_token', token);
         }
 
-        // Real Geolocation (strictly no fake fallback!)
+        // Real Geolocation with Anti-Spoofing Multi-Sample Telemetry (strictly no fake fallback!)
         let gpsWatchId = null;
+        let gpsSamples = [];
         function refreshGPS() {
             const gpsLabel = document.getElementById('gps-status');
             const warnBox = document.getElementById('gps-warning');
@@ -943,11 +1061,28 @@
             gpsLabel.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>📍 جاري التحديد...</span>';
             gpsWatchId = navigator.geolocation.watchPosition(
                 (pos) => {
+                    const sample = {
+                        latitude: pos.coords.latitude,
+                        longitude: pos.coords.longitude,
+                        accuracy: pos.coords.accuracy,
+                        altitude: pos.coords.altitude,
+                        speed: pos.coords.speed,
+                        heading: pos.coords.heading,
+                        timestamp_ms: pos.timestamp || Date.now()
+                    };
+                    gpsSamples.push(sample);
+                    if (gpsSamples.length > 5) gpsSamples.shift();
+
+                    const suspiciousZeroAcc = (pos.coords.accuracy == null || pos.coords.accuracy <= 0);
                     currentPos = {
                         latitude: pos.coords.latitude,
                         longitude: pos.coords.longitude,
                         accuracy: pos.coords.accuracy,
-                        isMock: false
+                        altitude: pos.coords.altitude,
+                        speed: pos.coords.speed,
+                        heading: pos.coords.heading,
+                        timestamp_ms: sample.timestamp_ms,
+                        isMock: suspiciousZeroAcc
                     };
                     warnBox.classList.add('hidden');
                     const acc = Math.round(pos.coords.accuracy);
@@ -962,7 +1097,7 @@
                         : '⚠️ تعذر التقاط إشارة GPS. تأكد من تشغيل خدمة الموقع (Location) في الهاتف.';
                     gpsLabel.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span class="text-rose-400">📍 GPS مغلق</span>';
                 },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
             );
         }
 
@@ -1653,8 +1788,8 @@
                         <div class="flex items-center justify-between pt-1 border-t border-slate-800/70 text-[10px] text-slate-500">
                             <span>سُجّلت: ${escapeHtml(t.created_at_local || '')}</span>
                             ${isToday
-                                ? `<button type="button" onclick="deleteMyTask('${t.id}')" class="text-rose-400 hover:text-rose-300 font-bold">🗑️ حذف</button>`
-                                : '<span>🔒 سجل مؤرخ</span>'}
+                            ? `<button type="button" onclick="deleteMyTask('${t.id}')" class="text-rose-400 hover:text-rose-300 font-bold">🗑️ حذف</button>`
+                            : '<span>🔒 سجل مؤرخ</span>'}
                         </div>
                     </div>`;
                 }).join('');
@@ -1805,7 +1940,7 @@
                             <div class="grid grid-cols-3 gap-1.5 items-center">
                                 <select id="mgr-rate-${t.id}" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-amber-300 font-bold outline-none">
                                     <option value="">تقييم...</option>
-                                    ${[5,4,3,2,1].map(n => `<option value="${n}" ${t.manager_rating === n ? 'selected' : ''}>${'⭐'.repeat(n)} (${n})</option>`).join('')}
+                                    ${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${t.manager_rating === n ? 'selected' : ''}>${'⭐'.repeat(n)} (${n})</option>`).join('')}
                                 </select>
                                 <input type="text" id="mgr-cmt-${t.id}" value="${escapeHtml(t.manager_comment || '')}" placeholder="أضف تعليقك..."
                                     class="col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white outline-none">
@@ -2366,6 +2501,22 @@
                 // Clear expired QR token automatically
                 const qrToSend = (scannedQrToken && (Date.now() - scannedQrTimestamp) <= 35000) ? scannedQrToken : null;
 
+                // Compute HMAC-SHA256 request signature using device_token to block hand-crafted API requests
+                let deviceSignature = null;
+                if (devToken && window.crypto && window.crypto.subtle) {
+                    try {
+                        const enc = new TextEncoder();
+                        const canonical = `${chData.nonce}|${type}|${Number(currentPos.latitude).toFixed(6)}|${Number(currentPos.longitude).toFixed(6)}|${devFp}`;
+                        const key = await window.crypto.subtle.importKey(
+                            'raw', enc.encode(devToken), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+                        );
+                        const sigBuf = await window.crypto.subtle.sign('HMAC', key, enc.encode(canonical));
+                        deviceSignature = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                    } catch (_) {
+                        deviceSignature = null;
+                    }
+                }
+
                 const punchRes = await fetch('/api/v1/attendance/punch', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -2375,6 +2526,7 @@
                         nonce: chData.nonce,
                         device_fingerprint: devFp,
                         device_token: devToken,
+                        device_signature: deviceSignature,
                         auth_method: chosenMethod,
                         device_biometric_verified: deviceBioVerified,
                         device_biometric_type: deviceBioVerified ? 'webauthn_platform' : null,
@@ -2384,7 +2536,16 @@
                         latitude: currentPos.latitude,
                         longitude: currentPos.longitude,
                         gps_accuracy_meters: currentPos.accuracy,
-                        is_mock_location: false,
+                        is_mock_location: Boolean(currentPos.isMock),
+                        client_platform: 'web',
+                        gps_altitude: currentPos.altitude ?? null,
+                        gps_speed: currentPos.speed ?? null,
+                        gps_heading: currentPos.heading ?? null,
+                        gps_fix_timestamp_ms: currentPos.timestamp_ms || Date.now(),
+                        gps_samples: gpsSamples.slice(-5),
+                        device_security_flags: {
+                            webdriver_detected: Boolean(navigator.webdriver)
+                        },
                         qr_token: qrToSend,
                         client_timestamp: new Date().toISOString()
                     })
@@ -2500,7 +2661,7 @@
                         applyVerifiedEmployee(empData);
                         return;
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
 
             const savedCode = localStorage.getItem('last_employee_code');
