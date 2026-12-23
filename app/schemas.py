@@ -242,6 +242,7 @@ class PunchVerificationRequest(BaseModel):
 
     # Extended Anti-Spoofing GPS & Platform Telemetry (backward-compatible optional fields)
     client_platform: Optional[str] = Field(default="unknown", max_length=20)  # 'android' | 'ios' | 'web'
+    app_version: Optional[str] = Field(default=None, max_length=32)
     gps_altitude: Optional[float] = None
     gps_speed: Optional[float] = None
     gps_heading: Optional[float] = None

@@ -14,6 +14,11 @@ const String kDefaultApiUrl = String.fromEnvironment(
   defaultValue: 'https://walaahr.dpdns.org',
 );
 
+const String kAppVersion = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: '2.0.0',
+);
+
 List<CameraDescription> cameras = [];
 
 Future<void> main() async {
@@ -599,6 +604,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
               'gps_accuracy_meters': telemetry.accuracy,
               'is_mock_location': telemetry.isMockLocation,
               'client_platform': telemetry.osName,
+              'app_version': kAppVersion,
               'gps_altitude': telemetry.altitude,
               'gps_speed': telemetry.speed,
               'gps_heading': telemetry.heading,

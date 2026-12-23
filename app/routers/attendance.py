@@ -640,7 +640,8 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                 rejection_reason=pwa_err,
             )
 
-    # Layer 2.3: Block outdated native app versions (v2.0.31 and older lack HMAC signature & multi-sample GPS telemetry)
+    # Layer 2.3: Block outdated native app versions (v2.0.31 and older lack HMAC signature & multi-sample GPS telemetry,
+    # and when MIN_APP_VERSION is configured, block any native app missing app_version or older than MIN_APP_VERSION)
     if bool(cfg.get("REQUIRE_LATEST_APP_VERSION", True)):
         _is_pwa_device = "pwa" in _dev_model or _client_plat == "web"
         _has_new_telemetry = bool(
@@ -648,7 +649,26 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
             or (isinstance(payload.gps_samples, list) and len(payload.gps_samples) > 0)
             or payload.gps_fix_timestamp_ms is not None
         )
-        if not _is_pwa_device and not _has_new_telemetry:
+        _min_app_ver = str(cfg.get("MIN_APP_VERSION") or "").strip()
+        _is_below_min_ver = False
+        if _min_app_ver and not _is_pwa_device:
+            def _ver_tuple(raw: Optional[str]) -> tuple[int, ...]:
+                s = (raw or "").strip().lstrip("vV").split("+")[0]
+                if not s:
+                    return ()
+                parts = []
+                for p in s.split("."):
+                    try:
+                        parts.append(int(p))
+                    except ValueError:
+                        return ()
+                return tuple(parts)
+            _client_vt = _ver_tuple(payload.app_version)
+            _min_vt = _ver_tuple(_min_app_ver)
+            if _min_vt and (not _client_vt or _client_vt < _min_vt):
+                _is_below_min_ver = True
+
+        if not _is_pwa_device and (not _has_new_telemetry or _is_below_min_ver):
             android_url = str(cfg.get("LATEST_ANDROID_DOWNLOAD_URL") or "https://walaahr.dpdns.org/download-apk")
             ios_url = str(cfg.get("LATEST_IOS_DOWNLOAD_URL") or "https://github.com/jerrypc699/attendance-system/releases/download/v2.0.32/WalaaHR-iOS-unsigned.ipa")
             dl_url = ios_url if _os_name == "ios" else android_url
@@ -667,6 +687,8 @@ def verify_and_punch(payload: PunchVerificationRequest, request: Request, db: Se
                         "os_name": device.os_name,
                         "device_model": device.device_model,
                         "client_platform": payload.client_platform,
+                        "client_app_version": payload.app_version,
+                        "min_app_version": _min_app_ver or None,
                         "download_url": dl_url,
                     },
                     client_ip=client_ip,

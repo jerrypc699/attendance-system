@@ -289,7 +289,8 @@ jobs:
           flutter build apk --release \
             --build-name="$BUILD_NAME" \
             --build-number="$BUILD_NUM" \
-            --dart-define=API_URL="$API_URL"
+            --dart-define=API_URL="$API_URL" \
+            --dart-define=APP_VERSION="$BUILD_NAME"
           cp build/app/outputs/flutter-apk/app-release.apk build/WalaaHR-Android.apk
 
           echo "=== Verifying APK Signing Certificate ==="
@@ -362,7 +363,8 @@ jobs:
           flutter build ios --release --no-codesign \
             --build-name="$BUILD_NAME" \
             --build-number="$BUILD_NUM" \
-            --dart-define=API_URL="$API_URL"
+            --dart-define=API_URL="$API_URL" \
+            --dart-define=APP_VERSION="$BUILD_NAME"
           mkdir -p build/ipa_stage/Payload
           cp -r build/ios/iphoneos/Runner.app build/ipa_stage/Payload/Runner.app
           cd build/ipa_stage
