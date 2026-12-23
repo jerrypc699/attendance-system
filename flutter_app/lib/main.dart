@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
@@ -338,6 +339,21 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
     }
   }
 
+  String _formatErrorMessage(Object e) {
+    if (e is TimeoutException) {
+      return "انتهت مهلة الاتصال بالسيرفر، يرجى التأكد من الاتصال بالإنترنت والمحاولة مرة أخرى.";
+    }
+    final raw = e.toString().replaceFirst("Exception: ", "");
+    if (e is http.ClientException ||
+        raw.contains("SocketException") ||
+        raw.contains("Failed host lookup") ||
+        raw.contains("Connection reset") ||
+        raw.contains("Connection closed")) {
+      return "تعذر الاتصال بالسيرفر، يرجى التأكد من الاتصال بالإنترنت والمحاولة مرة أخرى.";
+    }
+    return raw;
+  }
+
   /// Secure First-Time Activation & Server-Side AI Face Enrollment (Auto-switches to Fingerprint/Device mode if no camera)
   Future<void> _executeFirstTimeEnrollment({bool forceNoCamera = false}) async {
     final activationCode = _activationController.text.trim();
@@ -414,7 +430,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         _showDialog("❌ فشل التفعيل", data['detail'] ?? "تعذر تفعيل الحساب.");
       }
     } catch (e) {
-      _showDialog("خطأ", e.toString().replaceFirst("Exception: ", ""));
+      _showDialog("خطأ", _formatErrorMessage(e));
     } finally {
       if (mounted) setState(() => isProcessing = false);
     }
@@ -622,7 +638,7 @@ class _AttendanceHomeScreenState extends State<AttendanceHomeScreen>
         _showDialog("❌ تم رفض البصمة", pData['rejection_reason'] ?? pData['detail'] ?? "فشل التحقق الأمني");
       }
     } catch (e) {
-      _showDialog("تنبيه", e.toString().replaceFirst("Exception: ", ""));
+      _showDialog("تنبيه", _formatErrorMessage(e));
     } finally {
       if (mounted) {
         setState(() {

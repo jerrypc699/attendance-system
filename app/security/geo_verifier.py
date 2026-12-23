@@ -171,7 +171,7 @@ class GeoAntiSpoofEngine:
                     for s in valid_samples[1:]
                 )
                 if all_identical and not has_strong_physical_anchor:
-                    score += 60
+                    score += 25
                     reasons.append("FROZEN_GPS_STREAM")
                     details["frozen_stream"] = True
 
@@ -226,7 +226,7 @@ class GeoAntiSpoofEngine:
                 if abs(prev_lat - user_lat) < 1e-6 and abs(prev_lng - user_lng) < 1e-6:
                     identical_prev_count += 1
             if identical_prev_count >= 1 and not has_strong_physical_anchor:
-                score += 60 if identical_prev_count >= 2 else 45
+                score += 30 if identical_prev_count >= 2 else 20
                 reasons.append(f"REPEATED_IDENTICAL_COORDS_{identical_prev_count}")
                 details["identical_prev_count"] = identical_prev_count
 

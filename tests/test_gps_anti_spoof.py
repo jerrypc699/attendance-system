@@ -45,7 +45,7 @@ def test_allows_exact_center_when_physical_qr_verified():
     assert score == 0
 
 
-def test_blocks_frozen_gps_stream():
+def test_frozen_gps_stream_alone_warns_without_false_block():
     samples = [
         {"latitude": 31.4165123, "longitude": 31.8133456, "accuracy": 8.0},
         {"latitude": 31.4165123, "longitude": 31.8133456, "accuracy": 8.0},
@@ -60,9 +60,31 @@ def test_blocks_frozen_gps_stream():
         gps_samples=samples,
         client_platform="android",
     )
+    assert blocked is False
+    assert score == 25
+    assert "FROZEN_GPS_STREAM" in reasons
+
+
+def test_blocks_frozen_gps_stream_combined_with_developer_options():
+    samples = [
+        {"latitude": 31.4165123, "longitude": 31.8133456, "accuracy": 8.0},
+        {"latitude": 31.4165123, "longitude": 31.8133456, "accuracy": 8.0},
+    ]
+    blocked, score, reasons, _, _ = GeoAntiSpoofEngine.evaluate(
+        user_lat=31.4165123,
+        user_lng=31.8133456,
+        gps_accuracy=8.0,
+        is_mock_location=False,
+        distance_to_branch=18.5,
+        anchor_flags=_empty_anchors(),
+        gps_samples=samples,
+        device_security_flags={"developer_options_enabled": True},
+        client_platform="android",
+    )
     assert blocked is True
     assert score >= 60
     assert "FROZEN_GPS_STREAM" in reasons
+    assert "DEVELOPER_OPTIONS_ENABLED" in reasons
 
 
 def test_blocks_impossible_travel_damietta_to_remote_site():

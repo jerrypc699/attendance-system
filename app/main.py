@@ -1,5 +1,7 @@
+import logging
 import os
 import secrets
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -161,9 +163,23 @@ else:
     )
 
 
+logger = logging.getLogger("attendance.api")
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
+    start = time.perf_counter()
     response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.1f}"
+    if request.url.path.startswith("/api/") and elapsed_ms >= 2000:
+        logger.warning(
+            "Slow API request: %s %s -> %s in %.1fms",
+            request.method,
+            request.url.path,
+            response.status_code,
+            elapsed_ms,
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"

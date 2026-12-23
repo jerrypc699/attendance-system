@@ -3,7 +3,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
 
 is_sqlite = "sqlite" in settings.DATABASE_URL.lower()
-connect_args = {"check_same_thread": False, "timeout": 15} if is_sqlite else {}
+connect_args = {"check_same_thread": False, "timeout": 20} if is_sqlite else {}
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -19,7 +19,7 @@ if is_sqlite:
         cursor.execute("PRAGMA journal_mode=WAL;")
         cursor.execute("PRAGMA synchronous=NORMAL;")
         cursor.execute("PRAGMA foreign_keys=ON;")
-        cursor.execute("PRAGMA busy_timeout=10000;")
+        cursor.execute("PRAGMA busy_timeout=20000;")
         cursor.close()
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
